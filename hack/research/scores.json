@@ -1,0 +1,12 @@
+{
+  "criteria": {"Tech": 20, "Design": 20, "Impact": 20, "Idea": 20, "Feasibility": 8, "Demo": 4, "Market": 8},
+  "options": {
+    "A FieldNote (inspector: offline Android capture + web report)": {"Tech":5,"Design":4,"Impact":4,"Idea":4,"Feasibility":2,"Demo":5,"Market":4},
+    "B Paste Guard (PII-safe AI paste extension)":                   {"Tech":4,"Design":4,"Impact":4,"Idea":2,"Feasibility":5,"Demo":4,"Market":5},
+    "C Therapist no-recording note scribe (web)":                     {"Tech":4,"Design":4,"Impact":4,"Idea":3,"Feasibility":4,"Demo":3,"Market":3},
+    "D Voice-access AAC: instant on-device phrases + caregiver cloud":{"Tech":4,"Design":4,"Impact":5,"Idea":4,"Feasibility":4,"Demo":4,"Market":3},
+    "E ASHA health-worker visit assistant (Android)":                 {"Tech":4,"Design":3,"Impact":5,"Idea":4,"Feasibility":2,"Demo":3,"Market":2},
+    "F Hybrid tabletop game master":                                   {"Tech":4,"Design":4,"Impact":2,"Idea":4,"Feasibility":3,"Demo":5,"Market":2},
+    "G CareCircle (family caregiver log + doctor-visit brief)":       {"Tech":4,"Design":4,"Impact":4,"Idea":3,"Feasibility":4,"Demo":4,"Market":3}
+  }
+}
