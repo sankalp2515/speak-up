@@ -1,0 +1,202 @@
+rules_version = '2';
+
+// Speak Up â€” Firestore security rules (the API authorization layer, see docs/ARCHITECTURE.md Â§5â€“6).
+// Principles: deny by default Â· least privilege Â· strict schema (keys().hasOnly) Â· size caps Â·
+// server timestamps Â· conversation content is never storable (no collection accepts it).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isMember(speakerUid) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(speakerUid)/members/$(request.auth.uid));
+    }
+    function canManage(speakerUid) { return isSelf(speakerUid) || isMember(speakerUid); }
+    function data() { return request.resource.data; }
+    function isStr(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function isBool(v) { return v is bool; }
+    function isIntIn(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    function isStrList(v, maxItems, maxLen) {
+      return v is list && v.size() <= maxItems &&
+        (v.size() == 0 || (v[0] is string && v[0].size() <= maxLen)) &&
+        (v.size() < 2 || (v[1] is string && v[1].size() <= maxLen)) &&
+        (v.size() < 3 || (v[2] is string && v[2].size() <= maxLen));
+      // Rules have no loops; first elements are spot-checked, list length and doc size (1 MiB) bound the rest,
+      // and clients validate every element with core/domain/validation.ts.
+    }
+    function isRole(v) { return v in ['caregiver', 'slp']; }
+    function serverNow(v) { return v == request.time; }
+
+    // ---------- speaker root doc (settings) ----------
+    match /users/{uid} {
+      allow read: if canManage(uid);
+      allow create, update: if isSelf(uid) && validUser(data());
+      allow delete: if isSelf(uid);
+
+      function validUser(d) {
+        return d.keys().hasOnly(['schemaVersion', 'displayName', 'createdAt', 'settings']) &&
+          d.schemaVersion == 1 &&
+          isStr(d.displayName, 0, 60) &&
+          d.createdAt is timestamp &&
+          validSettings(d.settings);
+      }
+      function validSettings(s) {
+        return s is map &&
+          s.keys().hasOnly(['suggestionsEnabled', 'allowCloud', 'strictLocal', 'replyCount', 'voiceURI',
+                            'rate', 'accessMethod', 'scanIntervalMs']) &&
+          isBool(s.suggestionsEnabled) && isBool(s.allowCloud) && isBool(s.strictLocal) &&
+          isIntIn(s.replyCount, 2, 6) &&
+          isStr(s.voiceURI, 0, 200) &&
+          (s.rate is number && s.rate >= 0.5 && s.rate <= 2) &&
+          s.accessMethod in ['pointer', 'switch'] &&
+          isIntIn(s.scanIntervalMs, 500, 5000);
+      }
+
+      // ---------- compact style profile (synced to device, cached offline) ----------
+      match /profile/{docId} {
+        allow read: if canManage(uid);
+        allow create: if docId == 'current' && canManage(uid) && validProfile(data()) && data().version == 1;
+        allow update: if docId == 'current' && canManage(uid) && validProfile(data()) &&
+                         data().version == resource.data.version + 1;   // optimistic concurrency
+        allow delete: if isSelf(uid);
+
+        function validProfile(d) {
+          return d.keys().hasOnly(['version', 'summary', 'people', 'interests', 'signaturePhrases', 'tone',
+                                   'updatedAt', 'updatedBy']) &&
+            d.version is int && d.version >= 1 &&
+            isStr(d.summary, 0, 600) &&
+            d.people is list && d.people.size() <= 20 &&
+            isStrList(d.interests, 20, 40) &&
+            isStrList(d.signaturePhrases, 20, 80) &&
+            isStr(d.tone, 0, 80) &&
+            serverNow(d.updatedAt) &&
+            d.updatedBy == request.auth.uid;
+        }
+      }
+
+      // ---------- caregiver intake (long text, consented, cloud-processed) ----------
+      match /intakes/{intakeId} {
+        allow read: if canManage(uid);
+        allow create: if canManage(uid) &&
+          data().keys().hasOnly(['text', 'createdAt', 'createdBy']) &&
+          isStr(data().text, 1, 8000) && serverNow(data().createdAt) && data().createdBy == request.auth.uid;
+        allow delete: if canManage(uid);
+        allow update: if false;
+      }
+
+      // ---------- quick phrases ----------
+      match /phrases/{phraseId} {
+        allow read: if canManage(uid);
+        allow create, update: if canManage(uid) && validPhrase(data());
+        allow delete: if canManage(uid);
+
+        function validPhrase(d) {
+          return d.keys().hasOnly(['text', 'category', 'pinned', 'source', 'createdAt', 'updatedAt']) &&
+            isStr(d.text, 1, 120) && isStr(d.category, 0, 30) && isBool(d.pinned) &&
+            d.source in ['manual', 'topicPack', 'learned'] &&
+            d.createdAt is timestamp && serverNow(d.updatedAt);
+        }
+      }
+
+      // ---------- topic packs (prepared online, used offline) ----------
+      match /topicPacks/{packId} {
+        allow read: if canManage(uid);
+        allow create: if canManage(uid) &&
+          data().keys().hasOnly(['title', 'context', 'phrases', 'createdAt', 'createdBy']) &&
+          isStr(data().title, 1, 60) && isStr(data().context, 0, 500) &&
+          isStrList(data().phrases, 30, 120) &&
+          serverNow(data().createdAt) && data().createdBy == request.auth.uid;
+        allow delete: if canManage(uid);
+        allow update: if false;
+      }
+
+      // ---------- membership (caregiver / SLP) ----------
+      match /members/{memberUid} {
+        allow read: if isSelf(uid) || isSelf(memberUid);
+        // Created only by the redeeming member, with a valid invite consumed atomically in the same batch.
+        allow create: if isSelf(memberUid) && memberUid != uid &&
+          data().keys().hasOnly(['role', 'displayName', 'addedAt', 'inviteCode']) && isRole(data().role) &&
+          isStr(data().displayName, 0, 60) && serverNow(data().addedAt) &&
+          validInvite(data().inviteCode, uid, data().role);
+        allow update: if false;
+        allow delete: if isSelf(uid) || isSelf(memberUid);    // speaker revokes, member leaves
+
+        function validInvite(code, speakerUid, role) {
+          let path = /databases/$(database)/documents/invites/$(code);
+          let inv = get(path).data;
+          return code is string && exists(path) &&
+            inv.speakerUid == speakerUid && inv.role == role &&
+            inv.expiresAt > request.time &&
+            !existsAfter(path);                                  // single use: deleted in the same batch
+        }
+      }
+
+      // ---------- content-free daily metrics (increment-only counters) ----------
+      match /metrics/{day} {
+        allow read: if canManage(uid);
+        allow create: if isSelf(uid) && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && validMetrics(data());
+        allow update: if isSelf(uid) && validMetrics(data()) && monotonic(data(), resource.data);
+        // Increment-only integrity applies to updates; the owner keeps the right to erase (BE-22).
+        allow delete: if isSelf(uid);
+
+        function counterKeys() {
+          return ['turns', 'shown', 'accepted', 'edited', 'typed', 'selections',
+                  'deviceCount', 'cloudCount', 'phrasebankCount', 'cacheCount',
+                  'deviceLatencyMsSum', 'cloudLatencyMsSum', 'fallbackCount'];
+        }
+        // Counter absent, or a non-negative int below a sanity cap (no strings â†’ no content can be smuggled).
+        function okCounter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] < 1000000000); }
+        // Increment-only: a counter may grow or stay, never shrink or disappear.
+        function grew(n, o, k) { return !(k in o) || (k in n && n[k] >= o[k]); }
+        function validMetrics(d) {
+          return d.keys().hasOnly(counterKeys()) &&
+            okCounter(d, 'turns') && okCounter(d, 'shown') && okCounter(d, 'accepted') &&
+            okCounter(d, 'edited') && okCounter(d, 'typed') && okCounter(d, 'selections') &&
+            okCounter(d, 'deviceCount') && okCounter(d, 'cloudCount') && okCounter(d, 'phrasebankCount') &&
+            okCounter(d, 'cacheCount') && okCounter(d, 'deviceLatencyMsSum') &&
+            okCounter(d, 'cloudLatencyMsSum') && okCounter(d, 'fallbackCount');
+        }
+        function monotonic(n, o) {
+          return grew(n, o, 'turns') && grew(n, o, 'shown') && grew(n, o, 'accepted') &&
+            grew(n, o, 'edited') && grew(n, o, 'typed') && grew(n, o, 'selections') &&
+            grew(n, o, 'deviceCount') && grew(n, o, 'cloudCount') && grew(n, o, 'phrasebankCount') &&
+            grew(n, o, 'cacheCount') && grew(n, o, 'deviceLatencyMsSum') &&
+            grew(n, o, 'cloudLatencyMsSum') && grew(n, o, 'fallbackCount');
+        }
+      }
+    }
+
+    // ---------- caregiver â†’ speakers mirror (lets a caregiver list linked speakers in one query) ----------
+    match /caregivers/{cgUid}/speakers/{speakerUid} {
+      allow read: if isSelf(cgUid);
+      allow create: if isSelf(cgUid) &&
+        data().keys().hasOnly(['speakerDisplayName', 'role', 'addedAt']) &&
+        isStr(data().speakerDisplayName, 0, 60) && isRole(data().role) && serverNow(data().addedAt) &&
+        existsAfter(/databases/$(database)/documents/users/$(speakerUid)/members/$(cgUid));
+      allow delete: if isSelf(cgUid) || isSelf(speakerUid);
+      allow update: if false;
+    }
+
+    // ---------- one-time invite codes ----------
+    match /invites/{code} {
+      allow get: if signedIn();                                 // knowledge of the code is the capability
+      allow list: if false;                                     // no enumeration
+      allow create: if signedIn() && code.matches('^[0-9A-HJKMNP-TV-Z]{10}$') &&
+        data().keys().hasOnly(['speakerUid', 'speakerDisplayName', 'role', 'createdAt', 'expiresAt']) &&
+        data().speakerUid == request.auth.uid &&
+        isStr(data().speakerDisplayName, 0, 60) && isRole(data().role) &&
+        serverNow(data().createdAt) &&
+        data().expiresAt is timestamp &&
+        data().expiresAt <= request.time + duration.value(24, 'h') &&
+        data().expiresAt > request.time;
+      // Speaker cancels; redeemer deletes only as part of a batch that creates their membership.
+      allow delete: if signedIn() && (resource.data.speakerUid == request.auth.uid ||
+        existsAfter(/databases/$(database)/documents/users/$(resource.data.speakerUid)/members/$(request.auth.uid)));
+      allow update: if false;
+    }
+
+    // Everything else: denied.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

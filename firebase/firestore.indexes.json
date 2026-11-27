@@ -1,0 +1,16 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "phrases",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pinned", "order": "DESCENDING" },
+        { "fieldPath": "updatedAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "intakes", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "profile", "fieldPath": "summary", "indexes": [] }
+  ]
+}

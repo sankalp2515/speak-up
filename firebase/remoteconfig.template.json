@@ -1,0 +1,15 @@
+{
+  "parameters": {
+    "suggestions_enabled":     { "defaultValue": { "value": "true" },  "valueType": "BOOLEAN", "description": "Global kill switch for AI suggestions (phrase bank still works)." },
+    "cloud_fallback_enabled":  { "defaultValue": { "value": "true" },  "valueType": "BOOLEAN", "description": "Global kill switch for cloud fallback of conversation tasks." },
+    "prompt_version":          { "defaultValue": { "value": "v1" },    "valueType": "STRING",  "description": "PromptLibrary version for conversation tasks." },
+    "reply_count":             { "defaultValue": { "value": "4" },     "valueType": "NUMBER",  "description": "Default number of suggestions (user setting overrides)." },
+    "device_timeout_ms":       { "defaultValue": { "value": "4500" },  "valueType": "NUMBER",  "description": "Per-attempt timeout for on-device inference." },
+    "cloud_timeout_ms":        { "defaultValue": { "value": "6000" },  "valueType": "NUMBER",  "description": "Per-attempt timeout for cloud inference." },
+    "speculative_pause_ms":    { "defaultValue": { "value": "600" },   "valueType": "NUMBER",  "description": "Silence after interim speech before a speculative suggestion request." },
+    "cloud_model":             { "defaultValue": { "value": "gemini-3.5-flash-lite" }, "valueType": "STRING", "description": "Cloud model for conversation fallback." },
+    "cloud_profile_model":     { "defaultValue": { "value": "gemini-3.8-flash" },      "valueType": "STRING", "description": "Cloud model for caregiver profile builds and topic packs." },
+    "cloud_budget_per_minute": { "defaultValue": { "value": "10" },    "valueType": "NUMBER",  "description": "Client token-bucket refill for cloud calls." },
+    "cloud_budget_per_day":    { "defaultValue": { "value": "200" },   "valueType": "NUMBER",  "description": "Client daily cap for cloud calls." }
+  }
+}
