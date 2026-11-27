@@ -1,0 +1,19 @@
+# Review ownership. GitHub requests these reviewers automatically on PRs.
+# Solo-maintained today; split into teams (@org/ai-platform, @org/security, ...) as the team grows.
+*                                   @OWNER
+
+# Privacy-critical: changing these can let conversation content leave the device.
+/packages/core/src/ports/           @OWNER
+/packages/core/test/architecture.test.ts @OWNER
+/firebase/firestore.rules           @OWNER
+/firebase/tests/                    @OWNER
+/SECURITY.md                        @OWNER
+
+# AI behaviour: prompts, routing policy and output validation.
+/packages/core/src/application/inference/ @OWNER
+/packages/core/src/application/prompts/   @OWNER
+/firebase/remoteconfig.template.json      @OWNER
+
+# Delivery
+/.github/                           @OWNER
+/firebase.json                      @OWNER
