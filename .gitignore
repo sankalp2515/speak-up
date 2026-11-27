@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.env
+.env.*
+!.env.example
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.log
+.DS_Store
+hack/spike-latency/node_modules/
+hack/spike-latency/.ws-endpoint
+hack/spike-latency/diag.out
