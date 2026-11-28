@@ -89,16 +89,17 @@ export function Toggle({ label, hint, checked, onChange, disabled }: { label: st
 /* ---------- Toasts ---------- */
 const ToastCtx = createContext<(msg: string) => void>(() => undefined);
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<Array<{ id: number; msg: string }>>([]);
+  const [items, setItems] = useState<Array<{ id: number; msg: string; leaving?: boolean }>>([]);
   const push = useCallback((msg: string) => {
     const id = Date.now() + Math.random();
     setItems((xs) => [...xs, { id, msg }]);
+    setTimeout(() => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, leaving: true } : x))), 3000);
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 3200);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">{items.map((t) => <div key={t.id} className="toast">{t.msg}</div>)}</div>
+      <div className="toasts" role="status" aria-live="polite">{items.map((t) => <div key={t.id} className="toast" data-leaving={t.leaving ? '' : undefined}>{t.msg}</div>)}</div>
     </ToastCtx.Provider>
   );
 }

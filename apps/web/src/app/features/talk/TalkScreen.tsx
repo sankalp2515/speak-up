@@ -16,9 +16,20 @@ export function TalkScreen() {
   const c = svc.conversation;
   const st = useConversation();
   const [typed, setTyped] = useState('');
+  const [flash, setFlash] = useState(0);
+  const [spoken, setSpoken] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const switchMode = st.settings.accessMethod === 'switch';
+
+  // Restart the draft highlight on every choice without remounting (keeps focus in the draft).
+  useEffect(() => {
+    const el = draftRef.current;
+    if (!el || !flash) return;
+    el.removeAttribute('data-flash');
+    void el.offsetWidth;
+    el.setAttribute('data-flash', '');
+  }, [flash]);
   const scanIndex = useScanning(switchMode, st.settings.scanIntervalMs, rootRef);
 
   const thinking = st.status === 'thinking';
@@ -118,10 +129,10 @@ export function TalkScreen() {
             {st.suggestions.length === 0 && !thinking && <li className="tiles__empty muted">Replies appear here about two seconds after they speak.</li>}
             {thinking && st.suggestions.length === 0 && Array.from({ length: replyCount }, (_, i) => <li key={`s${i}`} className="tile skeleton" aria-hidden="true" />)}
             {st.suggestions.map((s, i) => (
-              <li key={`${s.text}-${i}`} style={{ '--i': i } as React.CSSProperties}>
+              <li key={`${st.partnerTurn}-${st.initials}-${i}`} style={{ '--i': i } as React.CSSProperties}>
                 <button
                   type="button" className="tile" data-scan aria-pressed={st.draft === s.text && st.draftOrigin !== 'typed'}
-                  onClick={() => { c.selectSuggestion(i); draftRef.current?.focus({ preventScroll: true }); }}
+                  onClick={() => { c.selectSuggestion(i); setFlash((n) => n + 1); draftRef.current?.focus({ preventScroll: true }); }}
                 >
                   <span className="tile__n" aria-hidden="true">{i + 1}</span>
                   <span className="tile__text">{s.text}</span>
@@ -150,7 +161,7 @@ export function TalkScreen() {
         <div className="row talk__actions">
           {speaking
             ? <button className="btn btn--secondary btn--lg" data-scan onClick={() => c.stopSpeaking()}><Icon name="stop" />Stop speaking</button>
-            : <button className="btn btn--primary btn--lg talk__speak" data-scan onClick={() => (st.draft.trim() ? void c.speak() : draftRef.current?.focus())}><Icon name="speak" />Speak</button>}
+            : <button className="btn btn--primary btn--lg talk__speak" data-scan data-spoken={spoken ? '' : undefined} onClick={() => { if (!st.draft.trim()) { draftRef.current?.focus(); return; } void c.speak().then(() => { setSpoken(true); setTimeout(() => setSpoken(false), 1200); }); }}><Icon name={spoken ? 'check' : 'speak'} />{spoken ? 'Spoken' : 'Speak'}</button>}
           <span className="muted mono talk__hint">Ctrl + Enter</span>
         </div>
       </section>
