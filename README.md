@@ -56,6 +56,7 @@ hack/                     hackathon research, validation, speed test (evidence b
 ## Quick start
 ```bash
 npm install
+npm run dev            # landing page at http://localhost:5173, the app at http://localhost:5173/app/
 npm run check          # typecheck + lint (architecture rules) + 80 tests with coverage thresholds
 npm run bench          # hot-path micro-benchmarks
 npm run test:rules     # security rules on the Firestore emulator (needs JDK 21)
@@ -92,6 +93,18 @@ const draft = await app.profiles.buildDraft(speakerUid, intake, caregiverUid); /
 await app.profiles.save(speakerUid, draft, currentVersion, caregiverUid);
 ```
 `ConversationState` exposes `status`, `partnerTurn`, `suggestions[]`, `suggestionSource`, `suggestionLatencyMs`, `draft`, `draftOrigin`, `deviceAvailability`, `modelDownloadProgress`, `speechMode` and `error{code,message}`. Map `error.code` (`SpeakUpError` codes) to human copy.
+
+## The product
+| Screen | What you can do |
+|---|---|
+| **Talk** | Listen (or type what was said), watch replies stream in with their source badge, steer with initials, edit, Speak. Keys 1–6 choose, Ctrl+Enter speaks; one-switch scanning for switch users. |
+| **Phrases** | One-tap phrases, pinned first; lines you say often are learned on the device. |
+| **Caregivers** | One-time invite codes, join a circle, notes → style profile draft → review → save (versioned), phrase packs for appointments, content-free usage. |
+| **Log** | A private record of every line, marked chosen, edited, typed or phrase; export. |
+| **Settings** | Suggestions, strict local, cloud help, reply count, voice and speed, pointer or one switch. |
+| **Your data** | Export everything as one file; erase everything. |
+
+Without Firebase config the app runs in **Demo mode** (a badge says so): data stays in this browser, replies replay real recorded Gemini Nano runs or come from the phrase bank. Add `VITE_FIREBASE_*` to `apps/web/.env.local` for live on-device Gemini Nano, Firestore sync, Google sign-in for caregivers and cloud Gemini. Architecture: [docs/FRONTEND.md](docs/FRONTEND.md) · launch: [docs/LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md) · design: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Engineering quality (what CI enforces)
 | Gate | Tool | Bar |

@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run coverage            # fails below the thresholds in vitest.config.ts
       - run: npm run bench               # numbers in the job log; budgets enforced by perf-budget.test.ts
+      - run: npm run build               # landing + app (Vite); fails on type errors
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: coverage, path: coverage/, retention-days: 14 }

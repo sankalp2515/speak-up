@@ -67,19 +67,19 @@ Each item traces to PRD requirements (F#) and has acceptance criteria (AC).
 
 | ID | Story | Pri | Size | AC | Status |
 |---|---|---|---|---|---|
-| FE-01 | App shell, routing, PWA manifest and service worker | P0 | M | Installable; launches offline | ☐ |
-| FE-02 | Conversation screen: listen button, live transcript, streaming suggestion tiles, source badge plus latency | P0 | L | First tile ≤ 2.5 s on capable hardware; `aria-live` announcements | ☐ |
-| FE-03 | Initials input and free-text keyboard with speak button | P0 | M | Typing letters re-steers suggestions; Enter speaks | ☐ |
-| FE-04 | Edit-before-speak and the authorship tag | P0 | S | Edited lines logged as `edited` | ☐ |
-| FE-05 | Single-switch scanning mode (Space/Enter) and pointer mode | P0 | M | Every action reachable by one switch; configurable interval | ☐ |
-| FE-06 | Settings: suggestions on/off, strict-local, allow cloud, reply count, voice, rate, access method | P0 | M | Persisted to Firestore; works offline | ☐ |
-| FE-07 | Onboarding: device capability check, model download progress (Gemma 4 flag guidance), mic permission, privacy promise | P0 | M | Clear states: available / downloading / unavailable → cloud or phrase bank | ☐ |
-| FE-08 | Utterance log view with export | P0 | S | Shows origin tags and sources; export JSON | ☐ |
-| FE-09 | Caregiver console: sign in, redeem invite, intake → build profile → review → save, phrases CRUD, metrics | P0 | L | Code-split; role-gated | ☐ |
-| FE-10 | Offline, error and empty states for every screen | P0 | M | No dead ends; human copy for every `SpeakUpError` code | ☐ |
-| FE-11 | Speed-trial mode: a scripted 5-turn conversation, letter-by-letter vs Speak Up, counting selections and seconds | P1 | M | Produces the comparison shown in the demo video | ☐ |
+| FE-01 | App shell, routing, PWA manifest and service worker | P0 | M | Installable; launches offline | ◐ manifest, no service worker yet |
+| FE-02 | Conversation screen: listen button, live transcript, streaming suggestion tiles, source badge plus latency | P0 | L | First tile ≤ 2.5 s on capable hardware; `aria-live` announcements | ☑ |
+| FE-03 | Initials input and free-text keyboard with speak button | P0 | M | Typing letters re-steers suggestions; Enter speaks | ☑ |
+| FE-04 | Edit-before-speak and the authorship tag | P0 | S | Edited lines logged as `edited` | ☑ |
+| FE-05 | Single-switch scanning mode (Space/Enter) and pointer mode | P0 | M | Every action reachable by one switch; configurable interval | ☑ |
+| FE-06 | Settings: suggestions on/off, strict-local, allow cloud, reply count, voice, rate, access method | P0 | M | Persisted to Firestore; works offline | ☑ |
+| FE-07 | Onboarding: device capability check, model download progress (Gemma 4 flag guidance), mic permission, privacy promise | P0 | M | Clear states: available / downloading / unavailable → cloud or phrase bank | ☑ |
+| FE-08 | Utterance log view with export | P0 | S | Shows origin tags and sources; export JSON | ☑ |
+| FE-09 | Caregiver console: sign in, redeem invite, intake → build profile → review → save, phrases CRUD, metrics | P0 | L | Code-split; role-gated | ☑ |
+| FE-10 | Offline, error and empty states for every screen | P0 | M | No dead ends; human copy for every `SpeakUpError` code | ☑ |
+| FE-11 | Speed-trial mode: a scripted 5-turn conversation, letter-by-letter vs Speak Up, counting selections and seconds | P1 | M | Produces the comparison shown in the demo video | ◐ the race on the landing page |
 | FE-12 | Debug overlay (`?debug=1`): availability, breaker states, cache hit rate, last inference events | P1 | S | Used in the video to show `inferenceSource` | ☐ |
-| FE-13 | Accessibility audit (WCAG 2.2 AA), reduced motion, 64 px targets, focus order | P0 | S | axe: 0 serious issues | ☐ |
+| FE-13 | Accessibility audit (WCAG 2.2 AA), reduced motion, 64 px targets, focus order | P0 | S | axe: 0 serious issues | ◐ built to AA; axe audit not run |
 
 ## Delivery (hackathon)
 | ID | Item | Pri | Due |

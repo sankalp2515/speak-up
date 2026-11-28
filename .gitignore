@@ -14,3 +14,10 @@ ui-debug.log
 hack/spike-latency/node_modules/
 hack/spike-latency/.ws-endpoint
 hack/spike-latency/diag.out
+
+# web build artefacts and design-checker output
+apps/web/dist/
+apps/web/.taste-skill/chrome-*/
+apps/web/.taste-skill/consistency/
+apps/web/.taste-skill/gate/
+apps/web/shots/

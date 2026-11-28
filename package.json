@@ -12,7 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "typecheck": "tsc -b packages/core packages/platform-web",
+    "typecheck": "tsc -b packages/core packages/platform-web && npm run typecheck -w @speakup/web",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -23,7 +23,9 @@
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes",
     "deploy:remoteconfig": "firebase deploy --only remoteconfig",
     "deploy:hosting": "firebase deploy --only hosting",
-    "check": "npm run typecheck && npm run lint && npm run coverage"
+    "check": "npm run typecheck && npm run lint && npm run coverage",
+    "build": "npm run build -w @speakup/web",
+    "dev": "npm run dev -w @speakup/web"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
