@@ -9,7 +9,7 @@ import {
   connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
-import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
+import { getAI, GoogleAIBackend, AgentPlatformBackend, type AI } from 'firebase/ai';
 import { getRemoteConfig, type RemoteConfig } from 'firebase/remote-config';
 
 export interface SpeakUpFirebaseConfig {
@@ -23,6 +23,13 @@ export interface SpeakUpFirebaseConfig {
    * then registered in Firebase console), or a pre-registered token string. Never commit real tokens.
    */
   appCheckDebugToken?: string | boolean;
+  /**
+   * Cloud Gemini provider behind Firebase AI Logic: 'google' = Gemini Developer API (AI Studio billing),
+   * 'vertex' = Vertex AI Gemini API (Cloud Billing, so Google Cloud credits apply). Default 'google'.
+   */
+  aiBackend?: 'google' | 'vertex';
+  /** Vertex AI location, e.g. 'global' or 'us-central1'. */
+  aiLocation?: string;
   /** Connect Auth + Firestore to local emulators (development / tests). */
   useEmulators?: boolean;
 }
@@ -65,7 +72,8 @@ export function initFirebase(cfg: SpeakUpFirebaseConfig): FirebaseServices {
   }
   const auth = getAuth(app);
   // Limited-use App Check tokens give replay protection on the (rare, costly) cloud AI calls.
-  const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+  const backend = cfg.aiBackend === 'vertex' ? new AgentPlatformBackend(cfg.aiLocation ?? 'global') : new GoogleAIBackend();
+  const ai = getAI(app, { backend, useLimitedUseAppCheckTokens: true });
   const remoteConfig = getRemoteConfig(app);
 
   if (cfg.useEmulators) {

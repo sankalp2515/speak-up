@@ -68,6 +68,8 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
     },
     recaptchaSiteKey: env.VITE_RECAPTCHA_SITE_KEY,
     recaptchaEnterpriseSiteKey: env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY,
+    aiBackend: env.VITE_AI_BACKEND === 'vertex' ? 'vertex' : 'google',
+    aiLocation: env.VITE_AI_LOCATION || undefined,
     appCheckDebugToken: env.VITE_APPCHECK_DEBUG_TOKEN === 'true' ? true : env.VITE_APPCHECK_DEBUG_TOKEN || undefined,
     useEmulators: env.VITE_USE_EMULATORS === 'true',
     debug: location.search.includes('debug'),
