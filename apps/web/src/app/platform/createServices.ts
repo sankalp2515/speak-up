@@ -67,6 +67,7 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
       appId: env.VITE_FIREBASE_APP_ID, storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET, messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
     },
     recaptchaSiteKey: env.VITE_RECAPTCHA_SITE_KEY,
+    recaptchaEnterpriseSiteKey: env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY,
     appCheckDebugToken: env.VITE_APPCHECK_DEBUG_TOKEN === 'true' ? true : env.VITE_APPCHECK_DEBUG_TOKEN || undefined,
     useEmulators: env.VITE_USE_EMULATORS === 'true',
     debug: location.search.includes('debug'),

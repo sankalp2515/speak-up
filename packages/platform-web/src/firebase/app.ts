@@ -3,7 +3,7 @@
  * requests (AI Logic requires it; Firestore enforcement is enabled in the console).
  */
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
 import {
   connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager,
@@ -16,6 +16,8 @@ export interface SpeakUpFirebaseConfig {
   firebase: FirebaseOptions;
   /** reCAPTCHA v3 site key for App Check (production). */
   recaptchaSiteKey?: string;
+  /** reCAPTCHA Enterprise site key for App Check (preferred over v3 when set). */
+  recaptchaEnterpriseSiteKey?: string;
   /**
    * App Check debug token for local dev and judges: `true` to auto-generate (printed in the console,
    * then registered in Firebase console), or a pre-registered token string. Never commit real tokens.
@@ -44,9 +46,11 @@ export function initFirebase(cfg: SpeakUpFirebaseConfig): FirebaseServices {
   if (cfg.appCheckDebugToken) {
     (globalThis as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebugToken;
   }
-  if (cfg.recaptchaSiteKey || cfg.appCheckDebugToken) {
+  if (cfg.recaptchaEnterpriseSiteKey || cfg.recaptchaSiteKey || cfg.appCheckDebugToken) {
     appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(cfg.recaptchaSiteKey ?? 'debug-only'),
+      provider: cfg.recaptchaEnterpriseSiteKey
+        ? new ReCaptchaEnterpriseProvider(cfg.recaptchaEnterpriseSiteKey)
+        : new ReCaptchaV3Provider(cfg.recaptchaSiteKey ?? 'debug-only'),
       isTokenAutoRefreshEnabled: true,
     });
   }

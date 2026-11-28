@@ -16,6 +16,19 @@
 5. **App Check:** register the web app with **reCAPTCHA v3**, put the site key in `VITE_RECAPTCHA_SITE_KEY`, then **enforce** for AI Logic and Firestore. For local dev and judges, set `VITE_APPCHECK_DEBUG_TOKEN=true`, copy the token printed in the browser console, and add it under App Check → Manage debug tokens.
 6. `cp .firebaserc.example .firebaserc` and set your project ID.
 
+## 2a. The live project (set up 2026-11-28)
+| Item | Value |
+|---|---|
+| Project | `speakup-als` (Spark → Blaze, billing account "My Billing Account", budget ₹2,000 with alerts at 50/90/100%) |
+| Hosting | https://speakup-als.web.app (landing) · https://speakup-als.web.app/app/ (app) |
+| Firestore | `(default)`, `nam5`, rules + indexes from this repo |
+| Auth | Anonymous on (speakers); Google provider: switch on in the console (needs its auto-created OAuth client) |
+| App Check | reCAPTCHA Enterprise site key (domains: localhost, speakup-als.web.app, speakup-als.firebaseapp.com); a debug token lives only in `apps/web/.env.development.local` so it never ships in a production build. Enforce after verifying traffic in App Check metrics. |
+| AI Logic | Gemini Developer API: run **AI Services → AI Logic → Get started** once in the console (console-only step; until then calls fail with `genai config not found` and the app falls back to the phrase bank) |
+| Config | `apps/web/.env.local` (git-ignored) holds the web config; `.firebaserc` selects `speakup-als` |
+
+**CSP note:** the landing page's two inline scripts are allowed by SHA-256 hash in `firebase.json`. If you change them, recompute the hashes (see the commit that added them) or the page loses its entrance animation guard.
+
 ## 3. Local development
 ```bash
 npm install
