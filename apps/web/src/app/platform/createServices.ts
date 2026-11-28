@@ -1,0 +1,165 @@
+/**
+ * The app's composition root. One AppServices shape, two backends:
+ *  - firebase: createSpeakUp() (AI Logic hybrid inference, Firestore, Auth, App Check, Remote Config) when
+ *    VITE_FIREBASE_* is set; loaded lazily so demo mode never downloads the Firebase SDK;
+ *  - demo: the same core services on local adapters (IndexedDB repositories, recorded on-device replies,
+ *    phrase bank, browser speech). Every screen and flow is identical; the UI shows a Demo badge.
+ */
+import {
+  AccountService, ConversationController, DEFAULT_CONFIG, HybridInferenceOrchestrator, InviteService, MetricsAggregator,
+  PhraseService, ProfileService, UtteranceLog, systemClock,
+  type AccountDataRepository, type ConfigPort, type MembershipRepository, type MetricsRepository, type RuntimeConfig,
+  type Settings, type SpeechOutputPort, type Unsubscribe,
+} from '@speakup/core';
+import { BrowserNetwork, CryptoIds, RingTelemetry } from '@speakup/platform-web/browser';
+import { WebSpeechInput, WebSpeechOutput } from '@speakup/platform-web/speech';
+import { createLocalStore } from '@speakup/platform-web/storage';
+import { DemoInference } from './local/demoInference';
+import {
+  LocalAccountDataRepository, LocalMembershipRepository, LocalMetricsRepository, LocalPhraseRepository,
+  LocalProfileRepository, LocalSettingsRepository,
+} from './local/localRepos';
+
+export type BackendMode = 'firebase' | 'demo';
+
+export interface AppServices {
+  mode: BackendMode;
+  speakerUid: string;
+  /** Identity used for caregiver actions on this device (Google account in firebase mode). */
+  caregiverUid: () => Promise<string>;
+  displayName: string;
+  conversation: ConversationController;
+  phrases: PhraseService;
+  profiles: ProfileService;
+  invites: InviteService;
+  account: AccountService;
+  log: UtteranceLog;
+  members: MembershipRepository;
+  metricsRepo: MetricsRepository;
+  speechOut: SpeechOutputPort;
+  saveSettings: (settings: Settings, displayName?: string) => Promise<void>;
+  deleteIdentity: () => Promise<void>;
+  diagnostics: () => Record<string, unknown>;
+  stop: Unsubscribe;
+}
+
+class StaticConfig implements ConfigPort {
+  constructor(private readonly cfg: RuntimeConfig) {}
+  get() { return this.cfg; }
+  async refresh() { return this.cfg; }
+  subscribe(): Unsubscribe { return () => undefined; }
+}
+
+const env = import.meta.env;
+
+export async function createServices(defaultName = 'Sam'): Promise<AppServices> {
+  if (env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID) {
+    return createFirebaseServices(defaultName);
+  }
+  return createDemoServices(defaultName);
+}
+
+async function createFirebaseServices(defaultName: string): Promise<AppServices> {
+  const { createSpeakUp } = await import('@speakup/platform-web');
+  const app = await createSpeakUp({
+    firebase: {
+      apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID,
+      appId: env.VITE_FIREBASE_APP_ID, storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET, messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    },
+    recaptchaSiteKey: env.VITE_RECAPTCHA_SITE_KEY,
+    appCheckDebugToken: env.VITE_APPCHECK_DEBUG_TOKEN === 'true' ? true : env.VITE_APPCHECK_DEBUG_TOKEN || undefined,
+    useEmulators: env.VITE_USE_EMULATORS === 'true',
+    debug: location.search.includes('debug'),
+  });
+  const { uid, stop } = await app.startSpeakerSession(defaultName);
+  return {
+    mode: 'firebase',
+    speakerUid: uid,
+    caregiverUid: async () => (await app.auth.signInWithGoogle()).uid,
+    displayName: defaultName,
+    conversation: app.conversation,
+    phrases: app.phrases,
+    profiles: app.profiles,
+    invites: app.invites,
+    account: app.account,
+    log: app.log,
+    members: app.members,
+    metricsRepo: app.metricsRepo,
+    speechOut: app.speechOut,
+    saveSettings: (s, name) => app.saveSettings(uid, name ?? defaultName, s),
+    deleteIdentity: () => app.auth.deleteAccount(),
+    diagnostics: () => app.diagnostics() as Record<string, unknown>,
+    stop,
+  };
+}
+
+async function createDemoServices(defaultName: string): Promise<AppServices> {
+  const clock = systemClock;
+  const ids = new CryptoIds();
+  const store = await createLocalStore();
+  const network = new BrowserNetwork();
+  const telemetry = new RingTelemetry(100, location.search.includes('debug'));
+  const config = new StaticConfig({ ...DEFAULT_CONFIG });
+  const inference = new DemoInference();
+  const orchestrator = new HybridInferenceOrchestrator({ inference, config, network, telemetry, clock, store });
+
+  const repos = {
+    settings: new LocalSettingsRepository(store),
+    profiles: new LocalProfileRepository(store),
+    phrases: new LocalPhraseRepository(store),
+    members: new LocalMembershipRepository(store),
+    metrics: new LocalMetricsRepository(store),
+    account: new LocalAccountDataRepository(store) as AccountDataRepository,
+  };
+
+  let speakerUid = await store.get<string>('kv', 'deviceSpeakerUid');
+  if (!speakerUid) { speakerUid = `local-${ids.id()}`; await store.set('kv', 'deviceSpeakerUid', speakerUid); }
+  const uid = speakerUid;
+
+  const promptVersion = () => config.get().promptVersion;
+  const log = new UtteranceLog(store, ids);
+  const metrics = new MetricsAggregator(repos.metrics, clock, () => uid, store);
+  const speechIn = new WebSpeechInput(navigator.language || 'en-US');
+  const speechOut = new WebSpeechOutput();
+  const conversation = new ConversationController({ orchestrator, inference, speechIn, speechOut, log, metrics, config, clock });
+  const profiles = new ProfileService(repos.profiles, orchestrator, promptVersion);
+  const phrases = new PhraseService(repos.phrases, ids, orchestrator, promptVersion);
+  const invites = new InviteService(repos.members, ids, clock);
+  const account = new AccountService(repos.account, log, store, clock);
+
+  await Promise.all([orchestrator.init(), conversation.init()]);
+
+  const existing = await repos.settings.get(uid);
+  if (!existing) await repos.settings.save(uid, defaultName, conversation.store.getSnapshot().settings);
+  const displayName = existing?.displayName || defaultName;
+  const subs: Unsubscribe[] = [
+    repos.settings.subscribe(uid, (v) => v && conversation.setSettings(v.settings)),
+    profiles.subscribe(uid, (p) => conversation.setProfile(p)),
+    phrases.subscribe(uid, (p) => conversation.setPhrases(p)),
+  ];
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void metrics.flush(); });
+
+  return {
+    mode: 'demo',
+    speakerUid: uid,
+    caregiverUid: async () => {
+      let cg = await store.get<string>('kv', 'deviceCaregiverUid');
+      if (!cg) { cg = `local-cg-${ids.id()}`; await store.set('kv', 'deviceCaregiverUid', cg); }
+      return cg;
+    },
+    displayName,
+    conversation,
+    phrases,
+    profiles,
+    invites,
+    account,
+    log,
+    members: repos.members,
+    metricsRepo: repos.metrics,
+    speechOut,
+    saveSettings: async (s, name) => { conversation.setSettings(s); await repos.settings.save(uid, name ?? displayName, s); },
+    deleteIdentity: async () => { await store.delete('kv', 'deviceSpeakerUid'); await store.delete('kv', 'deviceCaregiverUid'); },
+    diagnostics: () => ({ ...orchestrator.diagnostics(), latency: telemetry.latencyStats(), mode: 'demo' }),
+    stop: () => subs.forEach((u) => u()),
+  };
+}

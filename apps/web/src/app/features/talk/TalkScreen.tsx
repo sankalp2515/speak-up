@@ -1,0 +1,166 @@
+/**
+ * Talk: the product's core loop (FE-02..05). Listen or type what was said → replies stream in →
+ * choose, steer with initials or edit → Speak. Nothing is ever spoken without the Speak action.
+ * Keyboard: 1–6 choose a reply, Ctrl+Enter speaks. Switch mode: one key moves a highlight, Enter acts.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_PHRASES, rankPhrases, type Phrase } from '@speakup/core';
+import { RECORDED } from '../../../landing/demoEngine';
+import { useConversation, useServices } from '../../services';
+import { Icon, SourceBadge, errorText } from '../../ui/ui';
+import { useScanning } from './useScanning';
+import './talk.css';
+
+export function TalkScreen() {
+  const svc = useServices();
+  const c = svc.conversation;
+  const st = useConversation();
+  const [typed, setTyped] = useState('');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  const switchMode = st.settings.accessMethod === 'switch';
+  const scanIndex = useScanning(switchMode, st.settings.scanIntervalMs, rootRef);
+
+  const thinking = st.status === 'thinking';
+  const speaking = st.status === 'speaking';
+  const replyCount = st.settings.replyCount;
+
+  // Quick phrases for this turn: the speaker's own (pinned and learned first), then the defaults.
+  const quick = useMemo<Phrase[]>(() => {
+    const pool = [...st.phrases, ...c.learnedPhrases(), ...DEFAULT_PHRASES];
+    return rankPhrases({ partnerTurn: st.partnerTurn, phrases: pool, limit: 6 });
+  }, [st.phrases, st.partnerTurn, c]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t.matches('input, textarea, select, [contenteditable]');
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void c.speak(); return; }
+      if (!typing && !switchMode && /^[1-6]$/.test(e.key)) {
+        const i = Number(e.key) - 1;
+        if (c.store.getSnapshot().suggestions[i]) { e.preventDefault(); c.selectSuggestion(i); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [c, switchMode]);
+
+  const submitTyped = (text: string) => {
+    const t = text.trim();
+    if (!t) return;
+    c.setPartnerTurn(t);
+    setTyped('');
+  };
+
+  const deviceLine = (() => {
+    if (st.modelDownloadProgress != null) return `Preparing on-device AI… ${Math.round(st.modelDownloadProgress * 100)}%`;
+    switch (st.deviceAvailability) {
+      case 'available': return svc.mode === 'demo' ? 'Demo AI is ready: recorded Gemini Nano runs and your phrases.' : 'Gemini Nano is ready on this device.';
+      case 'downloadable': return 'On-device AI needs a one-time setup on this computer.';
+      case 'downloading': return 'Gemini Nano is downloading.';
+      case 'unavailable': return st.settings.allowCloud && !st.settings.strictLocal ? 'No on-device model here; cloud help is on.' : 'No on-device model here; your phrases will answer.';
+      default: return 'Checking this device…';
+    }
+  })();
+
+  return (
+    <div className={`talk${switchMode ? ' talk--switch' : ''}`} ref={rootRef} data-scan-index={scanIndex}>
+      {(st.deviceAvailability === 'downloadable' || st.modelDownloadProgress != null) && (
+        <div className="banner talk__setup" role="status">
+          <Icon name="spark" />
+          <div className="talk__setup-text">
+            <strong>{deviceLine}</strong>
+            {st.modelDownloadProgress != null
+              ? <div className="progress" style={{ '--p': st.modelDownloadProgress } as React.CSSProperties}><i /></div>
+              : <span className="muted">{svc.mode === 'demo' ? 'Demo mode replays real on-device runs; connect Firebase for live Gemini Nano.' : 'It runs privately on this laptop. Takes a moment the first time.'}</span>}
+          </div>
+          {st.modelDownloadProgress == null && <button className="btn btn--primary" data-scan onClick={() => void c.warmUp()}>Prepare on-device AI</button>}
+        </div>
+      )}
+
+      <section className="talk__partner card card--surface" aria-labelledby="partner-h">
+        <div className="card__head">
+          <div><h2 id="partner-h">They said</h2><p className="muted mono">{st.listening ? 'Listening' : st.speechMode === 'local' ? 'Speech recognition on this device' : st.speechMode === 'remote' ? 'Browser speech recognition' : 'Type what was said'}</p></div>
+          <button
+            className={`listen${st.listening ? ' is-on' : ''}`} data-scan type="button" aria-pressed={st.listening}
+            onClick={() => (st.listening ? c.stopListening() : c.startListening())}
+          >
+            <Icon name={st.listening ? 'stop' : 'mic'} size={26} /><span>{st.listening ? 'Stop' : 'Listen'}</span>
+          </button>
+        </div>
+        <p className={`talk__heard${st.partnerTurn ? '' : ' is-empty'}`} aria-live="polite">
+          {st.partnerTurn || 'Press Listen, or type what was said below.'}
+        </p>
+        <form className="talk__type" onSubmit={(e) => { e.preventDefault(); submitTyped(typed); }}>
+          <label className="sr-only" htmlFor="said">What they said</label>
+          <input id="said" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Do you want tea or coffee?" maxLength={300} autoComplete="off" />
+          <button className="btn btn--secondary" data-scan type="submit">Get replies</button>
+        </form>
+        {svc.mode === 'demo' && (
+          <div className="talk__samples" aria-label="Questions with recorded on-device replies">
+            {RECORDED.map((r) => <button key={r.turn} type="button" className="chip-btn" data-scan onClick={() => submitTyped(r.turn)}>{r.turn}</button>)}
+          </div>
+        )}
+      </section>
+
+      <section className="talk__replies" aria-labelledby="replies-h">
+        <div className="talk__replies-head">
+          <h2 id="replies-h">Your replies</h2>
+          <div className="row">
+            {thinking && <span className="badge">Drafting…</span>}
+            {!thinking && <SourceBadge source={st.suggestionSource} latencyMs={st.suggestionLatencyMs} demo={svc.mode === 'demo'} />}
+          </div>
+        </div>
+        {!st.settings.suggestionsEnabled ? (
+          <p className="banner">Suggestions are off. Type below or use your phrases. You can turn them on in Settings.</p>
+        ) : (
+          <ol className="tiles" aria-live="polite" aria-busy={thinking}>
+            {st.suggestions.length === 0 && !thinking && <li className="tiles__empty muted">Replies appear here about two seconds after they speak.</li>}
+            {thinking && st.suggestions.length === 0 && Array.from({ length: replyCount }, (_, i) => <li key={`s${i}`} className="tile skeleton" aria-hidden="true" />)}
+            {st.suggestions.map((s, i) => (
+              <li key={`${s.text}-${i}`} style={{ '--i': i } as React.CSSProperties}>
+                <button
+                  type="button" className="tile" data-scan aria-pressed={st.draft === s.text && st.draftOrigin !== 'typed'}
+                  onClick={() => { c.selectSuggestion(i); draftRef.current?.focus({ preventScroll: true }); }}
+                >
+                  <span className="tile__n" aria-hidden="true">{i + 1}</span>
+                  <span className="tile__text">{s.text}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="field talk__initials">
+          <label htmlFor="initials">Steer with initials</label>
+          <input id="initials" className="input mono-input" value={st.initials} onChange={(e) => c.setInitials(e.target.value)} placeholder="t b g → “Tired, but good.”" autoComplete="off" />
+        </div>
+      </section>
+
+      <section className="talk__compose card" aria-labelledby="compose-h">
+        <div className="card__head">
+          <h2 id="compose-h">You’ll say</h2>
+          {st.draft && <span className={`tag tag--${st.draftOrigin}`}>{st.draftOrigin}</span>}
+        </div>
+        <label className="sr-only" htmlFor="draft">Text to speak</label>
+        <textarea
+          id="draft" ref={draftRef} className="textarea talk__draft" value={st.draft} placeholder="Choose a reply, or type your own."
+          onChange={(e) => c.editDraft(e.target.value)} rows={2} maxLength={500}
+        />
+        {st.error && <p className="banner banner--warn" role="alert"><Icon name="info" />{errorText(st.error)}</p>}
+        <div className="row talk__actions">
+          {speaking
+            ? <button className="btn btn--secondary btn--lg" data-scan onClick={() => c.stopSpeaking()}><Icon name="stop" />Stop speaking</button>
+            : <button className="btn btn--primary btn--lg talk__speak" data-scan onClick={() => (st.draft.trim() ? void c.speak() : draftRef.current?.focus())}><Icon name="speak" />Speak</button>}
+          <span className="muted mono talk__hint">Ctrl + Enter</span>
+        </div>
+      </section>
+
+      <section className="talk__phrases" aria-labelledby="quick-h">
+        <h2 id="quick-h" className="sr-only">Quick phrases</h2>
+        <div className="phrase-rail">
+          {quick.map((p) => <button key={p.id} type="button" className="chip-btn chip-btn--lg" data-scan onClick={() => void c.speakPhrase(p.text)}>{p.text}</button>)}
+        </div>
+      </section>
+    </div>
+  );
+}
