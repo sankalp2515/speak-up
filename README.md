@@ -4,7 +4,7 @@
 
 Speak Up listens to the conversation partner and offers 3–4 replies in the user's own voice in about 2 seconds. The replies are generated **on-device by Gemini Nano 4** through **Firebase AI Logic hybrid inference**. The user picks, edits or types a reply, and Speak Up speaks it. A caregiver or speech therapist uses **cloud Gemini** to teach Speak Up who the user is. That profile is "prepared online and used offline".
 
-> Built for **#BuildHybridAI 2026** (Web/Chrome track). License: Apache-2.0.
+> Built for **#BuildHybridAI 2026** (Web/Chrome track). License: Apache-2.0. Repository: https://github.com/sankalp2515/speak-up
 
 ## The problem
 People with ALS lose functional speech (80–95%) and fall back on typing at **under 10 words per minute**, while conversation runs at 150–200 (Trnka et al., ACL 2007). By the time a 5-word reply is typed (30+ seconds), the conversation has moved on. Dedicated speech devices cost $6–9k and take months to arrive. Using the partner's last sentence as context cut user effort by 57% in Google's SpeakFaster research, but no shipping product does it, and cloud AI tools would send intimate conversations to a server. [Full PRD →](docs/PRD.md)

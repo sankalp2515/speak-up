@@ -59,7 +59,7 @@ Each item traces to PRD requirements (F#) and has acceptance criteria (AC).
 | IN-08 | Environment management: `.env.example`, typed config loader, no secrets committed, `.gitignore` | P0 | S | Build fails fast on missing required env | ☑ |
 | IN-09 | CI (GitHub Actions): install, typecheck, lint, unit tests, rules tests on the emulator (JDK 21), build | P0 | M | Green on PR; required checks (typecheck, lint, coverage thresholds, bench, audit, rules) | ◐ needs first push |
 | IN-10 | CD: deploy Hosting preview channel per PR; production on main via a `FIREBASE_TOKEN`/service-account secret | P1 | S | Preview URL comment on PR; rollback via `firebase hosting:rollback` documented | ☐ |
-| IN-11 | Open-source hygiene: Apache-2.0 LICENSE, CONTRIBUTING, SECURITY.md, CODEOWNERS | P0 | S | Licence detected by GitHub (About panel); CODEOWNERS replace `@OWNER` with your handle | ☑ |
+| IN-11 | Open-source hygiene: Apache-2.0 LICENSE, CONTRIBUTING, SECURITY.md, CODEOWNERS | P0 | S | Licence detected by GitHub (About panel); CODEOWNERS @sankalp2515 | ☑ |
 | IN-12 | Budget alerts and quota monitoring (Blaze, post-hackathon) | P2 | S | Alert at 50/90/100% of monthly budget | ☐ |
 | IN-13 | Backups / disaster recovery: PITR plus scheduled exports (Blaze) | P2 | S | Restore drill documented | ☐ |
 
