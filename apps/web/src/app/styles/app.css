@@ -4,7 +4,7 @@
   --line: color-mix(in srgb, #151515 12%, transparent); --line-strong: color-mix(in srgb, #151515 22%, transparent);
   --accent: #ff5b2e; --action: #e04a1f; --on-accent: #111111;
   --inv-bg: #151515; --inv-surface: #212120; --inv-ink: #e6e4e0; --inv-muted: #a3a19d;
-  --ok: #1f7a4b; --warn: #8a5a00; --danger: #b42318;
+  --ok: #1f7a4b; --warn: #6b4500; --danger: #b42318;
   --font: "Onest", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;

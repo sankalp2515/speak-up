@@ -1,5 +1,6 @@
-.talk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "setup setup" "partner replies" "compose replies" "phrases phrases"; gap: var(--s5); align-items: start; }
+.talk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "sample sample" "setup setup" "partner replies" "compose replies" "phrases phrases"; gap: var(--s5); align-items: start; }
 .talk__setup { grid-area: setup; align-items: center; }
+.talk__sample { grid-area: sample; align-items: center; background: var(--card); }
 .talk__setup-text { flex: 1; display: grid; gap: 6px; }
 .talk__partner { grid-area: partner; }
 .talk__replies { grid-area: replies; display: grid; gap: var(--s4); }
@@ -55,7 +56,7 @@ li > .tile { animation: tile-in 160ms var(--ease-out) both; animation-delay: cal
 
 .talk--switch .is-scan { outline: 4px solid var(--accent) !important; outline-offset: 4px; }
 
-@media (max-width: 1099px) { .talk { grid-template-columns: 1fr; grid-template-areas: "setup" "partner" "replies" "compose" "phrases"; } }
+@media (max-width: 1099px) { .talk { grid-template-columns: 1fr; grid-template-areas: "sample" "setup" "partner" "replies" "compose" "phrases"; } }
 @media (max-width: 719px) {
   .tiles { grid-template-columns: 1fr; }
   .tile { min-height: 72px; font-size: 18px; }

@@ -9,6 +9,7 @@ import { PhrasesScreen } from './features/phrases/PhrasesScreen';
 import { LogScreen } from './features/log/LogScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { DataScreen } from './features/data/DataScreen';
+import { TrialScreen } from './features/trial/TrialScreen';
 
 const CaregiverScreen = lazy(() => import('./features/caregiver/CaregiverScreen').then((m) => ({ default: m.CaregiverScreen })));
 
@@ -18,6 +19,7 @@ const NAV: Array<{ to: RoutePath; label: string; icon: string; title: string; le
   { to: '/caregiver', label: 'Caregivers', icon: 'care', title: 'Caregivers', lead: 'Invite family and therapists, and teach Speak Up how you talk.' },
   { to: '/log', label: 'Log', icon: 'log', title: 'Your log', lead: 'A private record of what you said and how.' },
   { to: '/settings', label: 'Settings', icon: 'settings', title: 'Settings', lead: 'Replies, privacy, voice and how you control Speak Up.' },
+  { to: '/trial', label: 'Speed trial', icon: 'spark', title: 'Speed trial', lead: 'Five everyday questions, timed: Speak Up against typing at ALS speed.' },
   { to: '/data', label: 'Your data', icon: 'data', title: 'Your data', lead: 'Take everything with you, or erase it.' },
 ];
 
@@ -72,6 +74,7 @@ export function App() {
           {route === '/log' && <LogScreen />}
           {route === '/settings' && <SettingsScreen />}
           {route === '/data' && <DataScreen />}
+          {route === '/trial' && <TrialScreen />}
           {route === '/caregiver' && <Suspense fallback={<div className="skeleton" style={{ height: 320 }} />}><CaregiverScreen /></Suspense>}
         </main>
       </div>

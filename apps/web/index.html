@@ -65,6 +65,7 @@
               <p class="t-label">For speakers</p>
               <a href="#how">How it works<span>Listen, draft, choose, speak</span></a>
               <a href="#race">The two-second reply<span>Typing against choosing</span></a>
+              <a href="#why">Why it’s new<span>What exists and what runs where</span></a>
               <a href="#privacy">Privacy<span>Everything runs on the laptop</span></a>
             </div>
             <div class="menu-col span-3">
@@ -163,6 +164,28 @@
           <p class="race__spoken" data-race-spoken>Spoken at 3.4 s, while the question is still in the air.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="why" style="--h: 1" aria-labelledby="why-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="why-h">Why nothing like Speak Up exists yet</h2>
+        <p class="measure">Every tool today starts from the alphabet. None of them listens to the other person, and the ones that could would send a family’s conversations to a server.</p>
+      </div>
+      <div class="grid why">
+        <article class="card span-4 why__card"><p class="why__k">Speech devices</p><h3>$6,000 to $9,000 and months of paperwork</h3><p>They speak well, but every reply still starts from letters or a fixed grid.</p></article>
+        <article class="card span-4 why__card"><p class="why__k">Text-to-speech apps</p><h3>Free voices, but every word is typed</h3><p>At under 10 words a minute, the conversation has moved on before the reply is ready.</p></article>
+        <article class="card span-4 why__card"><p class="why__k">Research prototypes</p><h3>Google’s SpeakFaster proved the idea</h3><p>Partner context cut key presses by 57% in simulation, but nobody can download it.</p></article>
+      </div>
+      <div class="runs" role="table" aria-label="What runs where">
+        <div class="runs__row runs__row--head" role="row"><span role="columnheader">Task</span><span role="columnheader">Where it runs</span><span role="columnheader">Firebase AI Logic mode</span></div>
+        <div class="runs__row" role="row"><span role="cell">Drafting replies, expanding initials</span><span role="cell">On the laptop: Gemini Nano</span><span role="cell" class="mono">ONLY_ON_DEVICE</span></div>
+        <div class="runs__row" role="row"><span role="cell">Fallback when the laptop can’t</span><span role="cell">Cloud Gemini, only if Sam allows it</span><span role="cell" class="mono">ONLY_IN_CLOUD</span></div>
+        <div class="runs__row" role="row"><span role="cell">Style profile, phrase packs</span><span role="cell">Cloud Gemini, written by a caregiver</span><span role="cell" class="mono">ONLY_IN_CLOUD</span></div>
+        <div class="runs__row" role="row"><span role="cell">Storing what was said</span><span role="cell">Nowhere</span><span role="cell" class="mono">never sent</span></div>
+      </div>
+      <p class="why__scale">Built for ALS first; the same loop helps anyone who can still read and choose but has lost their voice, from motor neurone disease to laryngectomy and stroke. Talking costs nothing to run because drafting happens on the speaker’s own laptop.</p>
     </div>
   </section>
 

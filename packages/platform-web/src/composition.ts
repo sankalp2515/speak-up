@@ -62,7 +62,9 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
   const account = new AccountService(repos.account, log, store, clock);
 
   // Startup work that needs no user gesture. Config refresh resolves even offline.
-  await Promise.all([config.refresh(), orchestrator.init(), conversation.init()]);
+  // Remote Config refreshes in the background: defaults apply until it lands (startup never waits on the network).
+  void config.refresh().catch(() => undefined);
+  await Promise.all([orchestrator.init(), conversation.init()]);
 
   // Flush content-free metrics when the tab is hidden or closed.
   if (typeof document !== 'undefined') {

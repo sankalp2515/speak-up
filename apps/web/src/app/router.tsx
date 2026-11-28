@@ -1,8 +1,8 @@
 /** Tiny hash router: static hosting with no rewrites, deep links work offline. */
 import { useEffect, useSyncExternalStore, type AnchorHTMLAttributes } from 'react';
 
-export type RoutePath = '/' | '/welcome' | '/phrases' | '/log' | '/settings' | '/caregiver' | '/data';
-const KNOWN: RoutePath[] = ['/', '/welcome', '/phrases', '/log', '/settings', '/caregiver', '/data'];
+export type RoutePath = '/' | '/welcome' | '/phrases' | '/log' | '/settings' | '/caregiver' | '/data' | '/trial';
+const KNOWN: RoutePath[] = ['/', '/welcome', '/phrases', '/log', '/settings', '/caregiver', '/data', '/trial'];
 
 const read = (): RoutePath => {
   const p = (location.hash.replace(/^#/, '') || '/') as RoutePath;

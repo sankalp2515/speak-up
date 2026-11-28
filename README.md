@@ -63,10 +63,14 @@ npm run test:rules     # security rules on the Firestore emulator (needs JDK 21)
 ```
 Then follow [docs/OPERATIONS.md](docs/OPERATIONS.md) for the Firebase project, App Check debug token and **enabling Gemini Nano 4** (`chrome://flags/#gemma4-for-built-in-ai`).
 
-### For judges
-- The app works on any browser. Without Gemini Nano it falls back to cloud (if allowed) or the phrase bank, and a badge always shows the **source** (`On-device · 2.1 s` / `Cloud` / `Phrases`).
-- To see on-device inference: desktop Chrome 139+, enable the flag above, relaunch, then tap **Start** once to download the model (~2.3 GB).
-- Add `?debug=1` for live diagnostics: breaker states, cache hit rate, per-route p50/p95.
+### Judge it in 60 seconds
+1. Open **https://speakup-als.web.app** and type anything into the **Ask Sam something** card (the four presets replay real Gemini Nano output recorded on our test laptop; anything else runs our real phrase-bank ranker).
+2. Press **Open Speak Up** → **Try it as Sam** (loads a sample profile) → tap a question such as *Should we watch the cricket tonight?* Four replies arrive with a badge saying where they came from: **On-device** (Gemini Nano), **Cloud** (Gemini via Firebase AI Logic) or **Phrase bank**. Tap one, edit if you like, press **Speak**.
+3. Open **Speed trial**: five everyday questions, timed against typing the same words at ALS typing speed.
+4. To see **on-device** inference: desktop Chrome, enable `chrome://flags/#gemma4-for-built-in-ai`, relaunch, open the app and press **Prepare on-device AI** once (about 2.3 GB, one time).
+5. Caregivers: **Caregivers** → create an invite code, join with Google, write a few lines about Sam, **Draft the profile** (cloud Gemini), review, save.
+
+No account is needed for speakers (anonymous Firebase Auth). Conversations are never stored on a server.
 
 ## Frontend integration (API for the UI)
 ```ts

@@ -5,9 +5,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PHRASES, rankPhrases, type Phrase } from '@speakup/core';
-import { RECORDED } from '../../../landing/demoEngine';
+import { SAMPLE_PHRASES, SAMPLE_PROFILE, SAMPLE_QUESTIONS } from './sample';
 import { useConversation, useServices } from '../../services';
-import { Icon, SourceBadge, errorText } from '../../ui/ui';
+import { Icon, SourceBadge, errorText, useToast } from '../../ui/ui';
 import { useScanning } from './useScanning';
 import './talk.css';
 
@@ -18,6 +18,22 @@ export function TalkScreen() {
   const [typed, setTyped] = useState('');
   const [flash, setFlash] = useState(0);
   const [spoken, setSpoken] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
+  const toast = useToast();
+  const hasProfile = (st.profile.version ?? 0) > 0;
+
+  const trySam = async () => {
+    setLoadingSample(true);
+    try {
+      // Apply locally first so the very next question already uses Sam's voice; persist in parallel.
+      c.setProfile({ ...SAMPLE_PROFILE, version: (st.profile.version ?? 0) + 1 });
+      await Promise.all([
+        svc.profiles.save(svc.speakerUid, SAMPLE_PROFILE, st.profile.version ?? 0, svc.speakerUid),
+        ...SAMPLE_PHRASES.map((p) => svc.phrases.add(svc.speakerUid, p.text, p.category, p.text === 'Righto.').catch(() => undefined)),
+      ]);
+      toast('Sam’s profile is loaded. Ask him something.');
+    } catch (e) { toast(errorText(e)); } finally { setLoadingSample(false); }
+  };
   const rootRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const switchMode = st.settings.accessMethod === 'switch';
@@ -89,6 +105,17 @@ export function TalkScreen() {
         </div>
       )}
 
+      {!hasProfile && (
+        <div className="banner talk__sample" role="region" aria-label="Try Speak Up as Sam">
+          <Icon name="care" />
+          <div className="talk__setup-text">
+            <strong>New here? Try it as Sam.</strong>
+            <span className="muted">Load a sample profile (a retired teacher with ALS, his wife Priya, cricket, dry humour) to hear replies in his voice. You can replace it in Caregivers.</span>
+          </div>
+          <button className="btn btn--primary" data-scan onClick={() => void trySam()} aria-busy={loadingSample}>Try it as Sam</button>
+        </div>
+      )}
+
       <section className="talk__partner card card--surface" aria-labelledby="partner-h">
         <div className="card__head">
           <div><h2 id="partner-h">They said</h2><p className="muted mono">{st.listening ? 'Listening' : st.speechMode === 'local' ? 'Speech recognition on this device' : st.speechMode === 'remote' ? 'Browser speech recognition' : 'Type what was said'}</p></div>
@@ -107,11 +134,9 @@ export function TalkScreen() {
           <input id="said" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Do you want tea or coffee?" maxLength={300} autoComplete="off" />
           <button className="btn btn--secondary" data-scan type="submit">Get replies</button>
         </form>
-        {svc.mode === 'demo' && (
-          <div className="talk__samples" aria-label="Questions with recorded on-device replies">
-            {RECORDED.map((r) => <button key={r.turn} type="button" className="chip-btn" data-scan onClick={() => submitTyped(r.turn)}>{r.turn}</button>)}
-          </div>
-        )}
+        <div className="talk__samples" aria-label="Questions to try">
+          {SAMPLE_QUESTIONS.map((q) => <button key={q} type="button" className="chip-btn" data-scan onClick={() => submitTyped(q)}>{q}</button>)}
+        </div>
       </section>
 
       <section className="talk__replies" aria-labelledby="replies-h">

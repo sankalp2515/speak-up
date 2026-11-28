@@ -91,3 +91,44 @@ Each item traces to PRD requirements (F#) and has acceptance criteria (AC).
 
 ## Build order (critical path)
 IN-01 → BE-01 → BE-10/08/11 → BE-02..07 → BE-19 → BE-12/13/14 → IN-02/03/05 → BE-15..18 → IN-06/07/09 → FE-* (UI direction) → DL-*.
+
+## Judge review (2026-11-29, fresh-eyes scoring) — items that are losing points
+Deadline: Mon 2026-11-30 14:00 PT. Criteria: Technological implementation, Design, Potential impact, Quality of idea (1–5 each, equal weight; tie-break in that order). Stage 1 is pass/fail on the submission requirements.
+
+| ID | Criterion | Gap found (verified) | Points at risk | Done when | Pri | Owner |
+|---|---|---|---|---|---|---|
+| JR-01 | Stage 1 | No demo video exists (required: YouTube, ≤ 3 min; first 30 s = who, problem, how AI Logic makes it work) | Disqualification | Unlisted/public YouTube link in Devpost; script + shot list in `docs/DEMO-SCRIPT.md` | P0 | Script: Claude · Recording: you |
+| JR-02 | Stage 1 | No Devpost write-up, screenshots or links | Disqualification | Devpost text (story, how we built it, hybrid table, challenges, what's next) + 5 screenshots + repo + live URL | P0 | Draft: Claude · Submit: you |
+| JR-03 | Tech | On-device Gemini Nano (the Web/Chrome track's core) has never run in the deployed app; only cloud was verified live | −1 Tech | Deployed app on your Chrome with `#gemma4-for-built-in-ai` shows **On-device** badge ≤ 3 s; screenshot kept for Devpost | P0 | Run: you · Fixes: Claude |
+| JR-04 | Tech, honesty | Landing says "works offline" but the app has no service worker: with no network the app page does not load | −0.5 Tech, credibility | App shell cached by a service worker; airplane-mode test loads `/app/`, drafts on-device, speaks | P0 | Claude |
+| JR-05 | Design, Impact | A judge opening the live app gets a blank profile and generic replies, so "in your own words" is invisible; the recorded sample questions only show in demo mode | −1 Design/Impact | One-click "Try it as Sam" loads Sam's sample profile + phrases; sample questions visible in live mode | P0 | Claude |
+| JR-06 | Design | Listen (speech recognition) and speak-on-pause have not been exercised on the live site | −0.5 Design | Live: say a question → transcript → replies start on the pause; issues fixed | P0 | Test: you · Fixes: Claude |
+| JR-07 | Tech | Caregiver flow (Google sign-in, profile drafted by cloud Gemini) untested live | −0.5 Tech | Live: sign in, draft a profile from notes, save v1, Talk uses it | P1 | Test: you · Fixes: Claude |
+| JR-08 | Impact | Impact is asserted, not shown: no in-product measurement (FE-11 speed trial) | −0.5 Impact | Speed trial: 5 scripted turns, seconds and selections vs letter-by-letter baseline, result card worth a screenshot | P1 | Claude |
+| JR-09 | Idea | The page never says why existing tools fail (devices $6–9k, TTS apps blind to context, SpeakFaster research-only) or why hybrid is essential | −0.5 Idea | Landing "Why this didn't exist" strip + "What runs where" table for judges | P1 | Claude |
+| JR-10 | Design polish | `og:image` points to a missing `share.jpg`; repo has no description or topics; README lacks a 60-second judge path | −0.25 | Share card renders; repo About filled; README "Judge it in 60 seconds" | P1 | Claude (repo About needs your OK) |
+| JR-11 | Design | No automated accessibility audit yet (FE-13) | −0.25 Design | axe: 0 serious/critical on landing and all app screens | P1 | Claude |
+| JR-12 | Impact | Scale beyond ALS not shown (MND globally, laryngectomy, stroke; $0 marginal cost per conversation) | −0.25 Impact | One scale line + numbers with sources on the landing page | P1 | Claude |
+| JR-13 | Design | Landing gate still OPEN (phone hero 1.25 screens, sparse race) | −0.1 | Phone hero fits one screen | P2 | Claude |
+| JR-14 | Tech | App Check not enforced on Firestore | −0.1 | Enforced after 24 h of verified traffic | P2 | Claude (after metrics) |
+| JR-15 | Impact | No real-user signal | −0.25 Impact | One consented quote or feedback from an ALS family member or speech therapist (never invented) | P2 | You |
+
+### Judge review status (2026-11-29)
+| ID | Status |
+|---|---|
+| JR-01 | ☐ Video: yours to record (not in scope today) |
+| JR-02 | ☑ Drafted in `docs/DEVPOST.md`; you paste and submit |
+| JR-03 | ◐ Ready for your test: `docs/TESTING-LIVE.md` (needs Gemini Nano on your Chrome) |
+| JR-04 | ☑ Service worker live (`/app/sw.js` active); offline test steps in `docs/TESTING-LIVE.md` |
+| JR-05 | ☑ Verified live: "Try it as Sam" → "Cracking. Put the kettle on." in 1.5 s; sample questions in live mode |
+| JR-06 | ◐ Ready for your test (microphone) |
+| JR-07 | ◐ Ready for your test (Google sign-in) |
+| JR-08 | ☑ Speed trial screen (`#/trial`) |
+| JR-09 | ☑ Landing "Why nothing like Speak Up exists yet" + "What runs where" table |
+| JR-10 | ☑ `share.jpg`, README "Judge it in 60 seconds", repo description, homepage and topics |
+| JR-11 | ☑ axe: 0 serious/critical on landing and all 8 app screens (amber badge darkened to pass) |
+| JR-12 | ☑ Scale line on the landing page |
+| JR-13 | ☐ P2, deferred: phone hero runs past one screen (card still starts on the first screen) |
+| JR-14 | ☐ P2: enforce Firestore App Check after 24 h of verified traffic |
+| JR-15 | ☐ Yours: one consented real-user quote |
+| extra | ☑ Cold start 3.4 s (Remote Config no longer blocks startup) |

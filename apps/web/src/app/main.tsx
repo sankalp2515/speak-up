@@ -30,3 +30,8 @@ function Boot() {
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Boot /></StrictMode>);
+
+// Offline app shell (JR-04): production only, so development never serves stale files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { void navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => undefined); });
+}
