@@ -1,0 +1,32 @@
+[
+  {
+    "check": "copy-headline",
+    "target": "h1#hero-h",
+    "reason": "The client approved this exact headline in the Stitch design lock (direction 4); the category is named in the kicker line directly above it and in the lead under it."
+  },
+  {
+    "check": "copy-headings",
+    "target": "li.card.card--open:nth-of-type(4) > h3",
+    "reason": "Headings name product parts (text-to-speech, Gemini Nano, the reply picker) and the flagged FAQ entries are questions, which copy.md allows for FAQ entries."
+  },
+  {
+    "check": "off-grid",
+    "target": "div.span-4.stack-4 > a.nav__logo",
+    "reason": "The footer logo is the starter.html footer markup copied verbatim; the offset is the kit's own .mark--initial inside .nav__logo in footer--dark."
+  },
+  {
+    "check": "container-edges",
+    "target": "section#race > div.mo-lc__stage",
+    "reason": "This layer is injected by the dealt kit moment line-carries-colour (assets/moments), mounted exactly as moments.md and the demo page show; it is not page markup."
+  },
+  {
+    "check": "contrast",
+    "target": "div.span-6.evidence__item:nth-of-type(2) > p:nth-of-type(2) > sup > a",
+    "reason": "At capture the fixed phone action bar (the kit's nav.actionbar) passes over this footnote marker; the marker itself is ink on the warm grey ground at over 14:1."
+  },
+  {
+    "check": "hero-lines",
+    "target": "section.hero h1",
+    "reason": "The h1 is final and client-approved; at its real length it sets on three lines at 1440 and four at 390 inside the first screen, and the hero passes hero-fold at both widths."
+  }
+]

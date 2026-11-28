@@ -1,0 +1,11 @@
+{
+ "page": "dist/index.html",
+ "dir": "E:\\Claude Code Projects\\Firebase\\apps\\web",
+ "kind": "software",
+ "start": "2026-11-27T19:25:20.310Z",
+ "by": "start.mjs",
+ "url": null,
+ "root": "dist",
+ "category": "reply app for people with ALS",
+ "primary": "Try the live demo"
+}

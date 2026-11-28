@@ -1,0 +1,11 @@
+{
+  "name": "Speak Up",
+  "short_name": "Speak Up",
+  "description": "Conversation-speed replies for people with ALS, drafted on your own device.",
+  "start_url": "/app/#/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#e6e4e0",
+  "theme_color": "#e6e4e0",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

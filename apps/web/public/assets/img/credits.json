@@ -1,0 +1,65 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f186148983.webp",
+   "files": [
+    "photo-f186148983-500.webp",
+    "photo-f186148983-960.webp",
+    "photo-f186148983.webp"
+   ],
+   "id": "f186148983",
+   "alt": "Elderly couple enjoys coffee together in a cozy living room",
+   "by": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Elderly_couple_enjoys_coffee_together_in_a_cozy_living_room.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f36911286.webp",
+   "files": [
+    "photo-f36911286-500.webp",
+    "photo-f36911286-960.webp",
+    "photo-f36911286.webp"
+   ],
+   "id": "f36911286",
+   "alt": "Elderly Couple Eating",
+   "by": "Bill Branson",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Elderly_Couple_Eating.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f70436290.webp",
+   "files": [
+    "photo-f70436290-500.webp",
+    "photo-f70436290-960.webp",
+    "photo-f70436290.webp"
+   ],
+   "id": "f70436290",
+   "alt": "Grandparents-1969824",
+   "by": "sylviebliss",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Grandparents-1969824.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f121130830.webp",
+   "files": [
+    "photo-f121130830-500.webp",
+    "photo-f121130830-960.webp",
+    "photo-f121130830.webp"
+   ],
+   "id": "f121130830",
+   "alt": "Grandparents Wendy Berry",
+   "by": "Wendy Berry",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Grandparents_Wendy_Berry.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}
