@@ -1,0 +1,17 @@
+{
+  "name": "speakup-functions",
+  "private": true,
+  "description": "Speak Up Cloud Functions: help-alert push fan-out (content-free).",
+  "main": "lib/index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

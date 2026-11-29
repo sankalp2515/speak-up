@@ -22,7 +22,7 @@ Written 2026-11-29 after a fresh judge review and a research pass. The current p
 | 3 | Your words memory | **Shipped**: `retrieveOwnLines` on device, 3 lines in the prompt, "your words" tag |
 | 4 | Who's here + conversation memory | **Shipped**: people chips + Doctor, register rule, last 8 lines in memory (forgotten after 10 min) |
 | 5 | Companion / presence | **Shipped (console)**: "Sam is answering…" in the caregiver console; boolean only; opt-out in Settings |
-| 6 | Help alert | **Shipped**: top-bar Help, spoken aloud + realtime alert with sound and notification; FCM push when the console is closed is next |
+| 6 | Help alert | **Shipped**: top-bar Help, spoken aloud + realtime alert in open consoles + FCM push to caregiver devices when closed (Cloud Function `onHelpAlert`, 30 s burst cooldown, dead tokens pruned) |
 | 7 | Caregiver agent | **Shipped**: Gemini function calling, 4 client-side tools, visible trace, staged pack |
 | 8 | Personal voice | Installed neural voices (Settings); clone = roadmap |
 | 9 | Dwell selection | **Shipped** (eye trackers and head mice); webcam head pointer = roadmap |

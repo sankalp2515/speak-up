@@ -10,6 +10,7 @@ import { CryptoIds, BrowserNetwork, RingTelemetry } from './browser.js';
 import { initFirebase, type SpeakUpFirebaseConfig } from './firebase/app.js';
 import { AiLogicInference } from './firebase/aiLogicInference.js';
 import { AiLogicAgentModel } from './firebase/agentModel.js';
+import { PushRegistration } from './firebase/push.js';
 import { AuthService } from './firebase/auth.js';
 import { RemoteConfigAdapter } from './firebase/remoteConfig.js';
 import {
@@ -24,6 +25,8 @@ export interface SpeakUpAppConfig extends SpeakUpFirebaseConfig {
   remoteConfigFetchIntervalMs?: number;
   debug?: boolean;
   lang?: string;
+  /** Own FCM web-push key (optional: the SDK's default key is used otherwise). */
+  fcmVapidKey?: string;
 }
 
 export type SpeakUpApp = Awaited<ReturnType<typeof createSpeakUp>>;
@@ -110,6 +113,7 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
     metricsRepo: repos.metrics,
     care: repos.care,
     agentModel: new AiLogicAgentModel(fb.ai, () => config.get().cloudProfileModel),
+    push: new PushRegistration(fb.app, fb.db, cfg.fcmVapidKey),
     log,
     telemetry,
     speechIn,

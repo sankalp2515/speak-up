@@ -9,7 +9,7 @@ const PRIVACY_MESSAGE =
   'Conversation content never leaves the device: core must stay platform-free (ADR-2, SECURITY.md #1).';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', 'hack/**', 'apps/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', 'hack/**', 'apps/**', 'functions/lib/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

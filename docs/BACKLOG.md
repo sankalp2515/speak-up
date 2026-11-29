@@ -134,4 +134,5 @@ Deadline: Mon 2026-11-30 14:00 PT. Criteria: Technological implementation, Desig
 | extra | ☑ Cold start 3.4 s (Remote Config no longer blocks startup) |
 | fix | ☑ On-device replies no longer fall back to the cloud on a cold model: auto warm-up at startup, `DEVICE_WARMING` skip (never trips the breaker), "Loading Gemini Nano…" status |
 | depth | ☑ Intent chips, your-words memory, who's here + conversation memory, one-tap refine, Low energy (docs/PRODUCT-DEPTH.md) |
+| push | ☑ Help push to caregiver devices when the console is closed (Cloud Function `onHelpAlert` + FCM) |
 | depth | ☑ Help button + realtime caregiver alert; "is answering…" presence; dwell selection; care assistant agent (Gemini function calling) |

@@ -195,6 +195,14 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // ---------- caregiver push devices (FCM tokens for Help alerts; read by the Cloud Function only) ----------
+    match /caregivers/{cgUid}/devices/{tokenId} {
+      allow read, delete: if isSelf(cgUid);
+      allow create, update: if isSelf(cgUid) &&
+        data().keys().hasOnly(['token', 'createdAt', 'platform']) &&
+        isStr(data().token, 20, 4096) && isStr(data().platform, 0, 40) && serverNow(data().createdAt);
+    }
+
     // ---------- one-time invite codes ----------
     match /invites/{code} {
       allow get: if signedIn();                                 // knowledge of the code is the capability

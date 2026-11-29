@@ -198,6 +198,20 @@ describe('care signals: help alerts and presence (content-free)', () => {
   });
 });
 
+describe('caregiver push devices', () => {
+  const token = 'fcm-token-' + 'x'.repeat(40);
+  it('a caregiver registers and removes their own device token; nobody else can read or write it', async () => {
+    const ref = (uid: string, owner = CG) => doc(as(uid), 'caregivers', owner, 'devices', 't1');
+    await assertSucceeds(setDoc(ref(CG), { token, platform: 'web', createdAt: serverTimestamp() }));
+    await assertFails(getDoc(ref(SPEAKER)));
+    await assertFails(getDoc(ref(STRANGER)));
+    await assertFails(setDoc(ref(STRANGER), { token, platform: 'web', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(ref(CG), { token: 'short', platform: 'web', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(ref(CG), { token, platform: 'web', createdAt: serverTimestamp(), note: 'x' }));
+    await assertSucceeds(deleteDoc(ref(CG)));
+  });
+});
+
 describe('default deny', () => {
   it('unknown collections are denied (e.g. a transcripts collection can never exist)', async () => {
     await assertFails(setDoc(doc(as(SPEAKER), 'transcripts', 't1'), { text: 'hello' }));

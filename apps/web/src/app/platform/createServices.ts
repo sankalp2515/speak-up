@@ -53,6 +53,8 @@ export interface AppServices {
   care: CareSignalsRepository;
   /** Caregiver agent model: cloud Gemini with function calling (firebase), or a fixed demo plan (demo). */
   agentModel: AgentModelPort;
+  /** Web push for Help alerts on this device (FCM). Demo mode: unsupported (alerts reach open consoles only). */
+  push: { supported(): Promise<boolean>; enable(caregiverUid: string): Promise<'enabled' | 'denied' | 'unsupported' | 'failed'> };
   speechOut: SpeechOutputPort;
   saveSettings: (settings: Settings, displayName?: string) => Promise<void>;
   deleteIdentity: () => Promise<void>;
@@ -89,6 +91,7 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
     aiLocation: env.VITE_AI_LOCATION || undefined,
     appCheckDebugToken: env.VITE_APPCHECK_DEBUG_TOKEN === 'true' ? true : env.VITE_APPCHECK_DEBUG_TOKEN || undefined,
     useEmulators: env.VITE_USE_EMULATORS === 'true',
+    fcmVapidKey: env.VITE_FCM_VAPID_KEY || undefined,
     debug: location.search.includes('debug'),
   });
   const { uid, stop } = await app.startSpeakerSession(defaultName);
@@ -113,6 +116,7 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
     metricsRepo: app.metricsRepo,
     care: app.care,
     agentModel: app.agentModel,
+    push: app.push,
     speechOut: app.speechOut,
     saveSettings: (s, name) => app.saveSettings(uid, name ?? defaultName, s),
     deleteIdentity: () => app.auth.deleteAccount(),
@@ -196,6 +200,7 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
     metricsRepo: repos.metrics,
     care: repos.care,
     agentModel: new DemoAgentModel(),
+    push: { supported: async () => false, enable: async () => 'unsupported' as const },
     speechOut,
     saveSettings: async (s, name) => { conversation.setSettings(s); await repos.settings.save(uid, name ?? displayName, s); },
     deleteIdentity: async () => { await store.delete('kv', 'deviceSpeakerUid'); await store.delete('kv', 'deviceCaregiverUid'); },

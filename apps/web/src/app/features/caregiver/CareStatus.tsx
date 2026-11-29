@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CareAlert, Presence } from '@speakup/core';
 import { useServices } from '../../services';
-import { Icon } from '../../ui/ui';
+import { Icon, useToast } from '../../ui/ui';
 import './caregiver.css';
 
 const RECENT_MS = 15 * 60_000;
+const PUSH_KEY = 'speakup.pushEnabled';
+const pushStored = () => { try { return localStorage.getItem(PUSH_KEY) === '1'; } catch { return false; } };
 const fmtTime = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 function chime() {
@@ -31,6 +33,9 @@ function chime() {
 
 export function CareStatus({ speakerUid, name }: { speakerUid: string; name: string }) {
   const svc = useServices();
+  const toast = useToast();
+  const [pushOn, setPushOn] = useState(pushStored());
+  const [pushBusy, setPushBusy] = useState(false);
   const [alerts, setAlerts] = useState<CareAlert[]>([]);
   const [presence, setPresence] = useState<Presence | null>(null);
   const [ack, setAck] = useState<string | null>(null);
@@ -55,10 +60,31 @@ export function CareStatus({ speakerUid, name }: { speakerUid: string; name: str
     if (seen.current === latest.id) return;
     seen.current = latest.id;
     chime();
-    if (perm === 'granted') {
+    if (perm === 'granted' && !pushOn) { // with push on, the service worker shows it (same tag)
       try { new Notification(`${name} asked for help`, { body: `Pressed Help at ${fmtTime(latest.at)}.`, tag: `help-${speakerUid}`, requireInteraction: true }); } catch { /* ignore */ }
     }
-  }, [latest, perm, name, speakerUid]);
+  }, [latest, perm, name, speakerUid, pushOn]);
+
+  const enableAlerts = async () => {
+    setPushBusy(true);
+    try {
+      if (await svc.push.supported()) {
+        const r = await svc.push.enable(await svc.caregiverUid());
+        if (r === 'enabled') {
+          setPushOn(true);
+          try { localStorage.setItem(PUSH_KEY, '1'); } catch { /* private mode */ }
+          toast('Help alerts will reach this device, even when Speak Up is closed.');
+        } else if (r === 'denied') toast('Notifications are blocked for this site. Allow them in the browser’s site settings.');
+        else toast('Could not turn on push here. Alerts still show while this page is open.');
+      } else if (typeof Notification === 'function') {
+        await Notification.requestPermission();
+        toast(svc.mode === 'demo' ? 'Demo mode: alerts show while this page is open. Connect Firebase for push.' : 'This browser has no push; alerts show while this page is open.');
+      }
+    } finally {
+      setPerm(typeof Notification === 'function' ? Notification.permission : 'unsupported');
+      setPushBusy(false);
+    }
+  };
 
   const answering = presence?.composing && Date.now() - presence.at < 60_000;
 
@@ -77,8 +103,10 @@ export function CareStatus({ speakerUid, name }: { speakerUid: string; name: str
       </div>
       <div className="row">
         {active && <button className="btn btn--primary" onClick={() => setAck(active.id)}><Icon name="check" />I’m on it</button>}
-        {perm === 'default' && <button className="btn btn--secondary" onClick={() => void Notification.requestPermission().then(setPerm)}><Icon name="bell" />Notify me</button>}
-        {perm === 'granted' && <span className="badge badge--device">Notifications on</span>}
+        {pushOn && perm === 'granted'
+          ? <span className="badge badge--device" title="Help alerts reach this device even when Speak Up is closed">Push alerts on</span>
+          : perm !== 'denied' && perm !== 'unsupported' && <button className="btn btn--secondary" aria-busy={pushBusy} onClick={() => void enableAlerts()}><Icon name="bell" />Alert this device</button>}
+        {perm === 'denied' && <span className="badge badge--warn">Notifications blocked</span>}
       </div>
     </section>
   );

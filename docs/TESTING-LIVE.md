@@ -32,6 +32,7 @@ These need things only you have: Gemini Nano on your Chrome, a microphone, and y
 1. **Intent:** ask a question, tap **No** → all replies decline. Tap **Priya** first → warm/teasing; tap **Doctor** → clear and factual.
 2. **Refine:** choose a reply, tap **Funnier** or **Shorter** → pick an alternative.
 3. **Your words:** speak a few typed replies, ask a similar question later → a tile may show **your words**.
-4. **Help:** open the Caregivers page in a second window (or on the caregiver's phone, signed in), press **Help** in the top bar → "I need help, please come" is spoken and the console shows **Sam asked for help** with a chime (press **Notify me** once to get browser notifications).
+4. **Help:** open the Caregivers page in a second window (or on the caregiver's phone, signed in), press **Help** in the top bar → "I need help, please come" is spoken and the console shows **Sam asked for help** with a chime (press **Alert this device** once on the caregiver's device and allow notifications).
+   **Push with the console closed:** the caregiver signs in with Google, joins the circle, presses **Alert this device**, then closes the tab. Press Help on the speaker's laptop: a notification "Sam asked for help" appears within a few seconds; clicking it opens the console. Presses within 30 s send one push.
 5. **Care assistant:** Caregivers → Care assistant → **Ask** → tool calls appear, then a staged phrase pack with **Save**.
 6. **Dwell:** Settings → How you control it → **Dwell** → rest the mouse on any button for the dwell time.
