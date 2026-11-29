@@ -78,7 +78,7 @@ export function renderContext(i: Omit<SuggestInput, 'replyCount' | 'profile'>): 
     );
   }
   const hist = (i.history ?? []).slice(-6);
-  if (hist.length) out.push('Conversation so far:\n' + hist.map((t) => `${t.who === 'me' ? 'Me' : 'Partner'}: ${truncate(t.text, 120)}`).join('\n'));
+  if (hist.length) out.push('Earlier in this conversation (context only; reply only to what the partner just said):\n' + hist.map((t) => `${t.who === 'me' ? 'Me' : 'Partner'}: ${truncate(t.text, 120)}`).join('\n'));
   const own = (i.ownLines ?? []).slice(0, 3);
   if (own.length) out.push('Things I have said before (match this voice; reuse one if it fits): ' + own.map((x) => `"${truncate(x, 90)}"`).join(' '));
   if (i.intent) out.push(INTENT_RULE[i.intent]);

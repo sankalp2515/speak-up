@@ -72,6 +72,13 @@ describe('ConversationController depth', () => {
     t.c.setPartnerTurn('Who are they playing?');
     await vi.waitFor(() => expect(t.inference.calls.at(-1)!.prompt).toMatch(/Me: Only if Arsenal win\./));
     expect(t.inference.calls.at(-1)!.prompt).not.toMatch(/Partner: Who are they playing/); // the turn itself is not history
+    // A question the speaker lets pass is not context for the next one (the model must not answer it).
+    t.c.setPartnerTurn('Did you sleep well?');
+    await vi.waitFor(() => expect(t.inference.calls.at(-1)!.prompt).toMatch(/Did you sleep well/));
+    t.c.setPartnerTurn('Fancy a walk?');
+    await vi.waitFor(() => expect(t.inference.calls.at(-1)!.prompt).toMatch(/Fancy a walk/));
+    expect(t.inference.calls.at(-1)!.prompt).not.toMatch(/Partner: Did you sleep well|Partner: Who are they playing/);
+    expect(t.inference.calls.at(-1)!.prompt).toMatch(/Me: Only if Arsenal win\./);
     t.clock.advance(HISTORY_IDLE_MS + 1);
     t.c.setPartnerTurn('Fancy a tea?');
     await vi.waitFor(() => expect(snap(t.c).history).toHaveLength(1));

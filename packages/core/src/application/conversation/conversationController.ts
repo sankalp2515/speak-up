@@ -317,8 +317,10 @@ export class ConversationController {
     const initials = parseInitials(st.initials);
     if (!partnerTurn.trim() && !initials.length) return;
     this.store.set({ status: 'thinking', error: null });
-    // History excludes the turn being answered (it is sent as partnerTurn).
-    const history = st.history.filter((t, i, all) => !(i === all.length - 1 && t.who === 'partner' && normalize(t.text) === normalize(partnerTurn)));
+    // History = exchanges the speaker took part in: everything up to their last line. Questions they let pass (and
+    // the turn being answered, sent as partnerTurn) are left out, so the model never answers an earlier question.
+    const lastMe = st.history.map((t) => t.who).lastIndexOf('me');
+    const history = st.history.slice(0, lastMe + 1);
     const settings = st.brief ? { ...st.settings, replyCount: Math.min(st.settings.replyCount, 3) } : st.settings;
     try {
       const result = await this.d.orchestrator.suggest({
