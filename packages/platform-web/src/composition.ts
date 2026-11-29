@@ -9,11 +9,12 @@ import {
 import { CryptoIds, BrowserNetwork, RingTelemetry } from './browser.js';
 import { initFirebase, type SpeakUpFirebaseConfig } from './firebase/app.js';
 import { AiLogicInference } from './firebase/aiLogicInference.js';
+import { AiLogicAgentModel } from './firebase/agentModel.js';
 import { AuthService } from './firebase/auth.js';
 import { RemoteConfigAdapter } from './firebase/remoteConfig.js';
 import {
   FirestoreAccountDataRepository, FirestoreMembershipRepository, FirestoreMetricsRepository, FirestorePhraseRepository, FirestoreProfileRepository,
-  FirestoreSettingsRepository,
+  FirestoreSettingsRepository, FirestoreCareSignalsRepository,
 } from './firebase/repositories.js';
 import { WebSpeechInput, WebSpeechOutput } from './speech/webSpeech.js';
 import { createLocalStore } from './storage/indexedDbStore.js';
@@ -47,6 +48,7 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
     members: new FirestoreMembershipRepository(fb.db),
     metrics: new FirestoreMetricsRepository(fb.db),
     account: new FirestoreAccountDataRepository(fb.db),
+    care: new FirestoreCareSignalsRepository(fb.db),
   };
 
   const promptVersion = () => config.get().promptVersion;
@@ -106,6 +108,8 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
     account,
     members: repos.members,
     metricsRepo: repos.metrics,
+    care: repos.care,
+    agentModel: new AiLogicAgentModel(fb.ai, () => config.get().cloudProfileModel),
     log,
     telemetry,
     speechIn,

@@ -10,7 +10,8 @@ import { DEFAULT_SETTINGS, EMPTY_PROFILE } from '../../domain/defaults.js';
 import { SpeakUpError } from '../../domain/errors.js';
 import { normalize, parseInitials } from '../../domain/text.js';
 import type {
-  DeviceAvailability, InferenceSource, Phrase, Settings, StyleProfile, Suggestion, UtteranceOrigin,
+  ConversationTurn, DeviceAvailability, InferenceSource, Intent, Person, Phrase, RefineMode, Settings, StyleProfile, Suggestion,
+  Utterance, UtteranceOrigin,
 } from '../../domain/types.js';
 import type { Clock, ConfigPort, InferencePort, SpeechInputPort, SpeechOutputPort } from '../../ports/index.js';
 import type { HybridInferenceOrchestrator } from '../inference/orchestrator.js';
@@ -19,6 +20,11 @@ import type { MetricsAggregator } from '../metrics/metricsAggregator.js';
 import { Store } from '../store.js';
 import { PauseDetector } from './pauseDetector.js';
 import { deriveLearnedPhrases } from '../phrases/learnedPhrases.js';
+import { retrieveOwnLines } from '../memory/ownWords.js';
+
+/** Conversation memory is forgotten after this much silence (a new conversation has started). */
+export const HISTORY_IDLE_MS = 10 * 60_000;
+const HISTORY_MAX = 8;
 
 export type ConversationStatus = 'idle' | 'listening' | 'thinking' | 'ready' | 'speaking';
 
@@ -37,7 +43,21 @@ export interface ConversationState {
   draftOrigin: UtteranceOrigin;
   draftSource: InferenceSource | null;
   deviceAvailability: DeviceAvailability | 'unknown';
+  /** True once Gemini Nano is loaded; until then replies come from the cloud (if allowed) or the phrase bank. */
+  deviceReady: boolean;
   modelDownloadProgress: number | null;
+  /** The meaning the speaker chose for the next reply (null = let the replies vary). */
+  intent: Intent | null;
+  /** Who the speaker is talking with (register). */
+  partner: Person | null;
+  /** Recent turns of this conversation; memory only, never stored or synced. */
+  history: ConversationTurn[];
+  /** Fatigue-aware: fewer, shorter replies. */
+  brief: boolean;
+  /** One-tap refine in progress, and the alternatives it produced for the current draft. */
+  refining: RefineMode | null;
+  alternatives: string[];
+  alternativesSource: InferenceSource | null;
   error: { code: string; message: string } | null;
   settings: Settings;
   profile: StyleProfile;
@@ -58,7 +78,8 @@ export interface ConversationDeps {
 const INITIAL: ConversationState = {
   status: 'idle', listening: false, speechMode: 'unknown', partnerTurn: '', partnerTurnFinal: false, initials: '',
   suggestions: [], suggestionSource: null, suggestionLatencyMs: null, draft: '', draftOrigin: 'typed', draftSource: null,
-  deviceAvailability: 'unknown', modelDownloadProgress: null, error: null,
+  deviceAvailability: 'unknown', deviceReady: false, modelDownloadProgress: null, error: null,
+  intent: null, partner: null, history: [], brief: false, refining: null, alternatives: [], alternativesSource: null,
   settings: { ...DEFAULT_SETTINGS }, profile: { ...EMPTY_PROFILE }, phrases: [],
 };
 
@@ -68,6 +89,8 @@ export class ConversationController {
   private usage: Map<string, number> = new Map();
   /** BE-21: frequently spoken lines, derived locally from the authorship log (never synced). */
   private learned: Phrase[] = [];
+  /** Local authorship log snapshot for "your words" retrieval (on device only). */
+  private logSnapshot: Utterance[] = [];
   private turnCounted = '';
   private initialsTimer: unknown;
 
@@ -80,7 +103,8 @@ export class ConversationController {
   learnedPhrases(): readonly Phrase[] { return this.learned; }
 
   private async refreshLearned(): Promise<void> {
-    this.learned = deriveLearnedPhrases(await this.d.log.list().catch(() => []));
+    this.logSnapshot = await this.d.log.list().catch(() => []);
+    this.learned = deriveLearnedPhrases(this.logSnapshot);
   }
 
   /** Call once at startup (no user gesture needed). */
@@ -91,7 +115,9 @@ export class ConversationController {
     ]);
     this.usage = await this.d.log.usage().catch(() => new Map());
     await this.refreshLearned();
-    this.store.set({ speechMode: mode, deviceAvailability: availability });
+    this.store.set({ speechMode: mode, deviceAvailability: availability, deviceReady: this.d.inference.isWarm?.() ?? availability === 'available' });
+    // Already downloaded: load it now, without waiting for a click, so the first replies can be on-device.
+    if (availability === 'available' && this.d.inference.isWarm?.() === false) void this.warmUp();
   }
 
   /** Must run from a user gesture the first time (Chrome downloads/loads Gemini Nano). */
@@ -99,9 +125,10 @@ export class ConversationController {
     try {
       this.store.set({ modelDownloadProgress: 0 });
       await this.d.inference.warmUp((p) => this.store.set({ modelDownloadProgress: p }));
-      this.store.set({ deviceAvailability: await this.d.inference.deviceAvailability(), modelDownloadProgress: null });
+      const availability = await this.d.inference.deviceAvailability();
+      this.store.set({ deviceAvailability: availability, deviceReady: this.d.inference.isWarm?.() ?? availability === 'available', modelDownloadProgress: null });
     } catch (e) {
-      this.store.set({ modelDownloadProgress: null });
+      this.store.set({ modelDownloadProgress: null, deviceReady: false });
       this.fail(e);
     }
   }
@@ -110,6 +137,69 @@ export class ConversationController {
   setSettings(settings: Settings): void { this.store.set({ settings }); }
   setProfile(profile: StyleProfile): void { this.store.set({ profile }); }
   setPhrases(phrases: Phrase[]): void { this.store.set({ phrases }); }
+
+  // ---- agency & context ----
+  /** The speaker decides the meaning (Yes, No, Not now...); the replies are re-drafted to carry it. Tap again to clear. */
+  setIntent(intent: Intent | null): void {
+    const next = this.store.getSnapshot().intent === intent ? null : intent;
+    this.store.set({ intent: next });
+    this.redraft('intent');
+  }
+
+  /** Who is here: replies to a doctor are clear and factual, to family warm and familiar. */
+  setConversationPartner(partner: Person | null): void {
+    const cur = this.store.getSnapshot().partner;
+    this.store.set({ partner: cur && partner && cur.name === partner.name ? null : partner });
+    this.redraft('context');
+  }
+
+  /** Low-energy mode: fewer, shorter replies (fatigue-aware pacing). */
+  setBrief(brief: boolean): void {
+    this.store.set({ brief });
+    this.redraft('context');
+  }
+
+  /** Forget this conversation (memory only; nothing was stored). */
+  newConversation(): void {
+    this.d.orchestrator.cancelSuggestions();
+    this.store.set({ history: [], partnerTurn: '', partnerTurnFinal: false, suggestions: [], suggestionSource: null, intent: null, draft: '', alternatives: [], initials: '' });
+  }
+
+  private redraft(reason: 'intent' | 'context'): void {
+    const st = this.store.getSnapshot();
+    if (st.partnerTurn.trim() || st.initials.trim()) void this.requestSuggestions(st.partnerTurn, reason);
+  }
+
+  /** One-tap refine of the draft: Shorter, Warmer, Funnier, More detail. Costs one selection instead of editing. */
+  async refineDraft(mode: RefineMode): Promise<void> {
+    const st = this.store.getSnapshot();
+    const text = st.draft.trim();
+    if (!text) return;
+    this.store.set({ refining: mode, alternatives: [], alternativesSource: null, error: null });
+    this.d.metrics.record({ selections: 1 });
+    try {
+      const r = await this.d.orchestrator.refine({ text, mode, partnerTurn: st.partnerTurn, profile: st.profile, settings: st.settings });
+      if (this.store.getSnapshot().draft.trim() !== text) return; // the speaker moved on
+      this.store.set({ alternatives: r.alternatives, alternativesSource: r.source, refining: null });
+    } catch (e) {
+      this.store.set({ refining: null });
+      if (!SpeakUpError.is(e, 'ABORTED')) this.fail(e);
+    }
+  }
+
+  /** Puts a refined alternative into the draft (still nothing is spoken until Speak). */
+  useAlternative(index: number): void {
+    const st = this.store.getSnapshot();
+    const alt = st.alternatives[index];
+    if (!alt) return;
+    this.store.set({
+      draft: alt,
+      draftOrigin: st.draftOrigin === 'typed' ? 'edited' : st.draftOrigin === 'phrase' ? 'edited' : st.draftOrigin,
+      draftSource: st.alternativesSource ?? st.draftSource,
+      alternatives: [],
+    });
+    this.d.metrics.record({ selections: 1 });
+  }
 
   // ---- listening ----
   startListening(): void {
@@ -156,7 +246,7 @@ export class ConversationController {
   selectSuggestion(index: number): void {
     const s = this.store.getSnapshot().suggestions[index];
     if (!s) return;
-    this.store.set({ draft: s.text, draftOrigin: 'suggested', draftSource: s.source });
+    this.store.set({ draft: s.text, draftOrigin: 'suggested', draftSource: s.source, alternatives: [] });
     this.d.metrics.record({ selections: 1 });
   }
 
@@ -166,7 +256,7 @@ export class ConversationController {
     const origin: UtteranceOrigin = st.draftOrigin === 'suggested' || st.draftOrigin === 'edited' || st.draftOrigin === 'phrase'
       ? (text === st.draft ? st.draftOrigin : 'edited')
       : 'typed';
-    this.store.set({ draft: text, draftOrigin: text ? origin : 'typed', draftSource: text ? st.draftSource : null });
+    this.store.set({ draft: text, draftOrigin: text ? origin : 'typed', draftSource: text ? st.draftSource : null, alternatives: text === st.draft ? st.alternatives : [] });
   }
 
   /** Counts one access action (tap / switch press) for the effort metric. */
@@ -180,7 +270,8 @@ export class ConversationController {
     const text = st.draft.trim();
     if (!text) return;
     await this.say(text, st.draftOrigin, st.draftSource);
-    this.store.set({ draft: '', draftOrigin: 'typed', draftSource: null, initials: '' });
+    // The intent was for this reply; the next one starts open again.
+    this.store.set({ draft: '', draftOrigin: 'typed', draftSource: null, initials: '', intent: null, alternatives: [] });
   }
 
   /** One-tap phrase from the phrase bank. */
@@ -207,23 +298,40 @@ export class ConversationController {
     if (normalize(text) !== this.turnCounted) {
       this.turnCounted = normalize(text);
       this.d.metrics.record({ turns: 1 });
+      this.remember('partner', text);
     }
     // Same text as the speculative request → the scheduler's single-flight/caching returns the same work.
     await this.requestSuggestions(text, 'final');
   }
 
-  private async requestSuggestions(partnerTurn: string, reason: 'speculative' | 'final' | 'initials'): Promise<void> {
+  /** Appends a turn to the in-memory conversation (forgotten after HISTORY_IDLE_MS of silence). */
+  private remember(who: ConversationTurn['who'], text: string): void {
+    const now = this.d.clock.now();
+    const prev = this.store.getSnapshot().history;
+    const fresh = prev.length && now - prev[prev.length - 1]!.at > HISTORY_IDLE_MS ? [] : prev;
+    this.store.set({ history: [...fresh, { who, text, at: now }].slice(-HISTORY_MAX) });
+  }
+
+  private async requestSuggestions(partnerTurn: string, reason: 'speculative' | 'final' | 'initials' | 'intent' | 'context'): Promise<void> {
     const st = this.store.getSnapshot();
     const initials = parseInitials(st.initials);
     if (!partnerTurn.trim() && !initials.length) return;
     this.store.set({ status: 'thinking', error: null });
+    // History excludes the turn being answered (it is sent as partnerTurn).
+    const history = st.history.filter((t, i, all) => !(i === all.length - 1 && t.who === 'partner' && normalize(t.text) === normalize(partnerTurn)));
+    const settings = st.brief ? { ...st.settings, replyCount: Math.min(st.settings.replyCount, 3) } : st.settings;
     try {
       const result = await this.d.orchestrator.suggest({
         task: initials.length ? 'expandInitials' : 'suggestReplies',
         partnerTurn,
         initials,
         profile: st.profile,
-        settings: st.settings,
+        settings,
+        intent: st.intent,
+        partner: st.partner,
+        history,
+        ownLines: retrieveOwnLines(this.logSnapshot, partnerTurn),
+        brief: st.brief,
         phrases: this.learned.length ? [...st.phrases, ...this.learned] : st.phrases,
         usage: this.usage,
         reason,
@@ -270,6 +378,7 @@ export class ConversationController {
       suggestionLatencyMs: origin === 'suggested' || origin === 'edited' ? st.suggestionLatencyMs ?? undefined : undefined,
       partnerTurn: st.partnerTurn || undefined,
     }).catch(() => undefined);
+    this.remember('me', text);
     const k = normalize(text);
     this.usage.set(k, (this.usage.get(k) ?? 0) + 1);
     void this.refreshLearned();

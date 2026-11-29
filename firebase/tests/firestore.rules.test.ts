@@ -172,6 +172,32 @@ describe('metrics (content-free, increment-only)', () => {
   });
 });
 
+describe('care signals: help alerts and presence (content-free)', () => {
+  it('speaker raises a help alert; caregiver reads it; text or other kinds are rejected; nobody else can write', async () => {
+    await linkCaregiver();
+    const ref = (uid: string, id: string) => doc(as(uid), 'users', SPEAKER, 'alerts', id);
+    await assertSucceeds(setDoc(ref(SPEAKER, 'a1'), { kind: 'help', at: serverTimestamp() }));
+    await assertSucceeds(getDoc(ref(CG, 'a1')));
+    await assertFails(getDoc(ref(STRANGER, 'a1')));
+    await assertFails(setDoc(ref(SPEAKER, 'a2'), { kind: 'help', at: serverTimestamp(), note: 'I fell' }));  // no text
+    await assertFails(setDoc(ref(SPEAKER, 'a3'), { kind: 'chat', at: serverTimestamp() }));
+    await assertFails(setDoc(ref(SPEAKER, 'a4'), { kind: 'help', at: Timestamp.fromMillis(0) }));         // server time only
+    await assertFails(setDoc(ref(CG, 'a5'), { kind: 'help', at: serverTimestamp() }));                    // only the speaker
+    await assertFails(updateDoc(ref(SPEAKER, 'a1'), { kind: 'help' }));
+  });
+  it('presence is a boolean and a server time, written only by the speaker, read by the circle', async () => {
+    await linkCaregiver();
+    const ref = (uid: string, id = 'current') => doc(as(uid), 'users', SPEAKER, 'presence', id);
+    await assertSucceeds(setDoc(ref(SPEAKER), { composing: true, at: serverTimestamp() }));
+    await assertSucceeds(getDoc(ref(CG)));
+    await assertFails(getDoc(ref(STRANGER)));
+    await assertFails(setDoc(ref(SPEAKER), { composing: true, at: serverTimestamp(), draft: 'Yes please' }));
+    await assertFails(setDoc(ref(SPEAKER), { composing: 'yes', at: serverTimestamp() }));
+    await assertFails(setDoc(ref(SPEAKER, 'other'), { composing: true, at: serverTimestamp() }));
+    await assertFails(setDoc(ref(CG), { composing: false, at: serverTimestamp() }));
+  });
+});
+
 describe('default deny', () => {
   it('unknown collections are denied (e.g. a transcripts collection can never exist)', async () => {
     await assertFails(setDoc(doc(as(SPEAKER), 'transcripts', 't1'), { text: 'hello' }));

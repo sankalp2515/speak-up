@@ -8,16 +8,17 @@
 import {
   AccountService, ConversationController, DEFAULT_CONFIG, HybridInferenceOrchestrator, InviteService, MetricsAggregator,
   PhraseService, ProfileService, UtteranceLog, systemClock,
-  type AccountDataRepository, type ConfigPort, type MembershipRepository, type MetricsRepository, type RuntimeConfig,
+  type AccountDataRepository, type AgentModelPort, type CareSignalsRepository, type ConfigPort, type MembershipRepository, type MetricsRepository, type RuntimeConfig,
   type Settings, type SpeechOutputPort, type Unsubscribe,
 } from '@speakup/core';
 import { BrowserNetwork, CryptoIds, RingTelemetry } from '@speakup/platform-web/browser';
 import { WebSpeechInput, WebSpeechOutput } from '@speakup/platform-web/speech';
 import { createLocalStore } from '@speakup/platform-web/storage';
 import { DemoInference } from './local/demoInference';
+import { DemoAgentModel } from './local/demoAgent';
 import {
   LocalAccountDataRepository, LocalMembershipRepository, LocalMetricsRepository, LocalPhraseRepository,
-  LocalProfileRepository, LocalSettingsRepository,
+  LocalProfileRepository, LocalSettingsRepository, LocalCareSignalsRepository,
 } from './local/localRepos';
 
 export type BackendMode = 'firebase' | 'demo';
@@ -48,6 +49,10 @@ export interface AppServices {
   log: UtteranceLog;
   members: MembershipRepository;
   metricsRepo: MetricsRepository;
+  /** Help alerts and "is answering" presence for the circle of care (content-free). */
+  care: CareSignalsRepository;
+  /** Caregiver agent model: cloud Gemini with function calling (firebase), or a fixed demo plan (demo). */
+  agentModel: AgentModelPort;
   speechOut: SpeechOutputPort;
   saveSettings: (settings: Settings, displayName?: string) => Promise<void>;
   deleteIdentity: () => Promise<void>;
@@ -106,6 +111,8 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
     log: app.log,
     members: app.members,
     metricsRepo: app.metricsRepo,
+    care: app.care,
+    agentModel: app.agentModel,
     speechOut: app.speechOut,
     saveSettings: (s, name) => app.saveSettings(uid, name ?? defaultName, s),
     deleteIdentity: () => app.auth.deleteAccount(),
@@ -131,6 +138,7 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
     members: new LocalMembershipRepository(store),
     metrics: new LocalMetricsRepository(store),
     account: new LocalAccountDataRepository(store) as AccountDataRepository,
+    care: new LocalCareSignalsRepository(),
   };
 
   let speakerUid = await store.get<string>('kv', 'deviceSpeakerUid');
@@ -186,6 +194,8 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
     log,
     members: repos.members,
     metricsRepo: repos.metrics,
+    care: repos.care,
+    agentModel: new DemoAgentModel(),
     speechOut,
     saveSettings: async (s, name) => { conversation.setSettings(s); await repos.settings.save(uid, name ?? displayName, s); },
     deleteIdentity: async () => { await store.delete('kv', 'deviceSpeakerUid'); await store.delete('kv', 'deviceCaregiverUid'); },

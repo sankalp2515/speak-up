@@ -4,12 +4,19 @@
  * Keyboard: 1–6 choose a reply, Ctrl+Enter speaks. Switch mode: one key moves a highlight, Enter acts.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_PHRASES, rankPhrases, type Phrase } from '@speakup/core';
+import { DEFAULT_PHRASES, rankPhrases, type Intent, type Person, type Phrase, type RefineMode } from '@speakup/core';
 import { SAMPLE_PHRASES, SAMPLE_PROFILE, SAMPLE_QUESTIONS } from './sample';
 import { useConversation, useServices } from '../../services';
 import { Icon, SourceBadge, errorText, useToast } from '../../ui/ui';
+import { usePresence } from './usePresence';
 import { useScanning } from './useScanning';
 import './talk.css';
+
+/** The speaker picks the meaning; the model only finds the words (agency, docs/PRODUCT-DEPTH.md #1). */
+const INTENTS: Array<[Intent, string]> = [['yes', 'Yes'], ['no', 'No'], ['later', 'Not now'], ['askBack', 'Ask back'], ['joke', 'Joke'], ['feeling', 'Feeling']];
+/** One selection instead of editing (edit cost, #2). */
+const REFINES: Array<[RefineMode, string]> = [['shorter', 'Shorter'], ['warmer', 'Warmer'], ['funnier', 'Funnier'], ['detail', 'More detail']];
+const DOCTOR: Person = { name: 'Doctor', relation: 'doctor' };
 
 export function TalkScreen() {
   const svc = useServices();
@@ -47,6 +54,14 @@ export function TalkScreen() {
     el.setAttribute('data-flash', '');
   }, [flash]);
   const scanIndex = useScanning(switchMode, st.settings.scanIntervalMs, rootRef);
+  usePresence(svc, st.status === 'thinking' || st.draft.trim().length > 0);
+
+  // Who's here (register, #4): the profile's people, plus a clinician.
+  const people = useMemo<Person[]>(() => {
+    const list = st.profile.people.slice(0, 4);
+    return list.some((p) => /doctor|nurse|therap/i.test(p.relation)) ? list : [...list, DOCTOR];
+  }, [st.profile.people]);
+  const warming = st.deviceAvailability === 'available' && !st.deviceReady;
 
   const thinking = st.status === 'thinking';
   const speaking = st.status === 'speaking';
@@ -126,6 +141,12 @@ export function TalkScreen() {
             <Icon name={st.listening ? 'stop' : 'mic'} size={26} /><span>{st.listening ? 'Stop' : 'Listen'}</span>
           </button>
         </div>
+        <div className="who" role="group" aria-label="Who are you talking with?">
+          <span className="intents__label muted">Talking with</span>
+          {people.map((p) => (
+            <button key={p.name} type="button" className="chip-btn" data-scan aria-pressed={st.partner?.name === p.name} onClick={() => c.setConversationPartner(p)}>{p.name}</button>
+          ))}
+        </div>
         <p className={`talk__heard${st.partnerTurn ? '' : ' is-empty'}`} aria-live="polite">
           {st.partnerTurn || 'Press Listen, or type what was said below.'}
         </p>
@@ -134,6 +155,12 @@ export function TalkScreen() {
           <input id="said" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Do you want tea or coffee?" maxLength={300} autoComplete="off" />
           <button className="btn btn--secondary" data-scan type="submit">Get replies</button>
         </form>
+        {st.history.length > 0 && (
+          <p className="talk__memory mono muted">
+            <Icon name="data" size={16} /><span>Remembering {st.history.length} {st.history.length === 1 ? 'line' : 'lines'} of this conversation, on this device only.</span>
+            <button type="button" className="linkish" onClick={() => c.newConversation()}>New conversation</button>
+          </p>
+        )}
         <div className="talk__samples" aria-label="Questions to try">
           {SAMPLE_QUESTIONS.map((q) => <button key={q} type="button" className="chip-btn" data-scan onClick={() => submitTyped(q)}>{q}</button>)}
         </div>
@@ -143,9 +170,17 @@ export function TalkScreen() {
         <div className="talk__replies-head">
           <h2 id="replies-h">Your replies</h2>
           <div className="row">
+            <button type="button" className="chip-btn intent intent--energy" data-scan aria-pressed={st.brief} onClick={() => c.setBrief(!st.brief)} title="Fewer, shorter replies when you are tired">Low energy</button>
+            {warming && <span className="badge" title="Gemini Nano is loading on this device; until it is ready, replies come from the cloud if you allow it, otherwise from your phrases">Loading Gemini Nano…</span>}
             {thinking && <span className="badge">Drafting…</span>}
             {!thinking && <SourceBadge source={st.suggestionSource} latencyMs={st.suggestionLatencyMs} demo={svc.mode === 'demo'} />}
           </div>
+        </div>
+        <div className="intents" role="group" aria-label="What do you mean? The replies follow">
+          <span className="intents__label muted">I mean</span>
+          {INTENTS.map(([id, label]) => (
+            <button key={id} type="button" className="chip-btn intent" data-scan aria-pressed={st.intent === id} onClick={() => c.setIntent(id)}>{label}</button>
+          ))}
         </div>
         {!st.settings.suggestionsEnabled ? (
           <p className="banner">Suggestions are off. Type below or use your phrases. You can turn them on in Settings.</p>
@@ -161,6 +196,7 @@ export function TalkScreen() {
                 >
                   <span className="tile__n" aria-hidden="true">{i + 1}</span>
                   <span className="tile__text">{s.text}</span>
+                  {s.ownWords && <span className="tile__own" title="You have said this before: drafted from your own words, kept on this device">your words</span>}
                 </button>
               </li>
             ))}
@@ -182,6 +218,23 @@ export function TalkScreen() {
           id="draft" ref={draftRef} className="textarea talk__draft" value={st.draft} placeholder="Choose a reply, or type your own."
           onChange={(e) => c.editDraft(e.target.value)} rows={2} maxLength={500}
         />
+        {st.draft.trim() && (
+          <div className="refine" role="group" aria-label="Change this line in one tap">
+            {REFINES.map(([id, label]) => (
+              <button key={id} type="button" className="chip-btn" data-scan aria-busy={st.refining === id} disabled={st.refining != null} onClick={() => void c.refineDraft(id)}>
+                {st.refining === id ? 'Rewriting…' : label}
+              </button>
+            ))}
+          </div>
+        )}
+        {st.alternatives.length > 0 && (
+          <div className="alts" aria-live="polite">
+            <div className="row alts__head"><span className="muted">Pick one</span><SourceBadge source={st.alternativesSource} demo={svc.mode === 'demo'} /></div>
+            {st.alternatives.map((a, i) => (
+              <button key={a} type="button" className="alt" data-scan style={{ '--i': i } as React.CSSProperties} onClick={() => { c.useAlternative(i); setFlash((n) => n + 1); }}>{a}</button>
+            ))}
+          </div>
+        )}
         {st.error && <p className="banner banner--warn" role="alert"><Icon name="info" />{errorText(st.error)}</p>}
         <div className="row talk__actions">
           {speaking

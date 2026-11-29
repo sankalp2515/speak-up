@@ -64,7 +64,7 @@ export function coerceSettings(input: unknown): Settings {
     replyCount: clampInt(s.replyCount, 2, 6, DEFAULT_SETTINGS.replyCount),
     voiceURI: str(s.voiceURI, 200),
     rate,
-    accessMethod: s.accessMethod === 'switch' ? 'switch' : 'pointer',
+    accessMethod: s.accessMethod === 'switch' || s.accessMethod === 'dwell' || s.accessMethod === 'head' ? s.accessMethod : 'pointer',
     scanIntervalMs: clampInt(s.scanIntervalMs, 500, 5000, DEFAULT_SETTINGS.scanIntervalMs),
   };
 }

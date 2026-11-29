@@ -157,3 +157,9 @@ p { margin: 0; }
   .switch::after { transition-property: none !important; }
 }
 @keyframes fade { from { opacity: 0; } }
+
+/* Dwell selection: a ring fills around the control being dwelled on (duration = the speaker's dwell time). */
+[data-dwell] [data-dwelling] { position: relative; outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 3px; }
+[data-dwell] [data-dwelling]::before { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 3px solid var(--accent); clip-path: inset(0 100% 0 0); animation: dwell-fill var(--dwell-ms, 1200ms) linear forwards; pointer-events: none; }
+@keyframes dwell-fill { to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { [data-dwell] [data-dwelling]::before { animation: none; clip-path: none; opacity: .6; } }

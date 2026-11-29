@@ -9,7 +9,7 @@ import {
 } from 'firebase/firestore';
 import {
   LIMITS, METRICS_KEYS, SpeakUpError, coerceProfile, coerceSettings,
-  type AccountDataRepository, type Invite, type Member, type MembershipRepository, type MetricsDelta, type MetricsRepository, type Phrase,
+  type AccountDataRepository, type CareAlert, type CareSignalsRepository, type Invite, type Presence, type Member, type MembershipRepository, type MetricsDelta, type MetricsRepository, type Phrase,
   type PhraseRepository, type ProfileRepository, type Role, type Settings, type SettingsRepository, type StyleProfile,
   type Unsubscribe,
 } from '@speakup/core';
@@ -259,7 +259,7 @@ export class FirestoreMetricsRepository implements MetricsRepository {
 }
 
 // ------------------------------------------------------------------------------------------------
-const SUBCOLLECTIONS = ['profile', 'intakes', 'phrases', 'topicPacks', 'members', 'metrics'] as const;
+const SUBCOLLECTIONS = ['profile', 'intakes', 'phrases', 'topicPacks', 'members', 'metrics', 'alerts', 'presence'] as const;
 const BATCH_LIMIT = 500; // Firestore max writes per batch
 
 /** JSON-safe copy: Timestamps → ISO strings (portable export). */
@@ -313,5 +313,41 @@ export class FirestoreAccountDataRepository implements AccountDataRepository {
     } catch (e) {
       throw mapFirestoreError(e);
     }
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+/**
+ * Help alerts and "is answering" presence (users/{uid}/alerts, users/{uid}/presence/current).
+ * Rules allow only {kind, at} and {composing, at} with server timestamps: no field can carry text.
+ */
+export class FirestoreCareSignalsRepository implements CareSignalsRepository {
+  constructor(private readonly db: Firestore) {}
+
+  async raiseAlert(speakerUid: string, kind: CareAlert['kind']): Promise<void> {
+    try {
+      await setDoc(doc(collection(this.db, 'users', speakerUid, 'alerts')), { kind, at: serverTimestamp() });
+    } catch (e) {
+      throw mapFirestoreError(e);
+    }
+  }
+
+  subscribeAlerts(speakerUid: string, cb: (alerts: CareAlert[]) => void): Unsubscribe {
+    const q = query(collection(this.db, 'users', speakerUid, 'alerts'), orderBy('at', 'desc'), limit(5));
+    return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({
+      id: d.id, kind: 'help' as const, at: toDate(d.data({ serverTimestamps: 'estimate' }).at)?.getTime() ?? Date.now(),
+    }))), () => cb([]));
+  }
+
+  async setPresence(speakerUid: string, composing: boolean): Promise<void> {
+    await setDoc(doc(this.db, 'users', speakerUid, 'presence', 'current'), { composing, at: serverTimestamp() }).catch(() => undefined);
+  }
+
+  subscribePresence(speakerUid: string, cb: (p: Presence | null) => void): Unsubscribe {
+    return onSnapshot(doc(this.db, 'users', speakerUid, 'presence', 'current'), (snap) => {
+      if (!snap.exists()) return cb(null);
+      const d = snap.data({ serverTimestamps: 'estimate' });
+      cb({ composing: d.composing === true, at: toDate(d.at)?.getTime() ?? Date.now() });
+    }, () => cb(null));
   }
 }

@@ -24,6 +24,9 @@ interface LanguageModelGlobal {
 export class AiLogicInference implements InferencePort {
   /** GenerativeModel instances keyed by (route, model, system, schema); bounded LRU. */
   private readonly models = new Map<string, GenerativeModel>();
+  /** Gemini Nano is loaded in this page (after warmUp or any successful on-device reply). */
+  private warm = false;
+  private warming: Promise<void> | null = null;
 
   constructor(private readonly ai: AI, private readonly defaultCloudModel: () => string) {}
 
@@ -41,13 +44,22 @@ export class AiLogicInference implements InferencePort {
           }
         }
         const response = await result.response;
-        return { text: text || response.text(), source: toSource(response.inferenceSource, req.route) };
+        return this.served({ text: text || response.text(), source: toSource(response.inferenceSource, req.route) });
       }
       const result = await model.generateContent(req.prompt, { signal: req.signal });
-      return { text: result.response.text(), source: toSource(result.response.inferenceSource, req.route) };
+      return this.served({ text: result.response.text(), source: toSource(result.response.inferenceSource, req.route) });
     } catch (e) {
       throw mapError(e, req.route);
     }
+  }
+
+  isWarm(): boolean {
+    return this.warm;
+  }
+
+  private served(res: GenerateResponse): GenerateResponse {
+    if (res.source === 'device') this.warm = true;
+    return res;
   }
 
   async deviceAvailability(): Promise<DeviceAvailability> {
@@ -66,14 +78,20 @@ export class AiLogicInference implements InferencePort {
    * The speed test measured 23 s for a cold first call vs ~2 s warm, so we pay it up-front.
    */
   async warmUp(onProgress?: (fraction: number) => void): Promise<void> {
-    if ((await this.deviceAvailability()) === 'unavailable') return;
-    const model = this.modelFor({ route: 'device', system: 'Reply with one word.', prompt: '', signal: new AbortController().signal });
-    try {
-      await model.initializeDeviceModel(onProgress);
-      await model.generateContent('Hi');
-    } catch (e) {
-      throw mapError(e, 'device');
-    }
+    if (this.warm) return;
+    // Single-flight: the automatic warm-up at startup and a click on "Use on-device AI" share one load.
+    this.warming ??= (async () => {
+      if ((await this.deviceAvailability()) === 'unavailable') return;
+      const model = this.modelFor({ route: 'device', system: 'Reply with one word.', prompt: '', signal: new AbortController().signal });
+      try {
+        await model.initializeDeviceModel(onProgress);
+        await model.generateContent('Hi');
+        this.warm = true;
+      } catch (e) {
+        throw mapError(e, 'device');
+      }
+    })().finally(() => { this.warming = null; });
+    return this.warming;
   }
 
   private modelFor(req: Pick<GenerateRequest, 'route' | 'model' | 'system' | 'schema' | 'prompt' | 'signal'>): GenerativeModel {

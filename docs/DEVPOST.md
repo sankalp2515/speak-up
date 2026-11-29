@@ -16,10 +16,16 @@ Most people with ALS lose the ability to speak, but not the ability to think or 
 
 ## What it does
 - **Talk:** Speak Up listens to the partner (or you type what was said). About two seconds later, four replies appear in the speaker's own style. They tap one, edit it, or type a few initials ("t b g" becomes "Tired, but good.") to steer, then press Speak. Nothing is ever said without their tap.
+- **Sam decides the meaning, Speak Up finds his words:** one tap on **Yes · No · Not now · Ask back · Joke · Feeling** and every draft carries that answer. Research on AI-driven AAC (Speak Ease 2025, CHI 2026) found users feel the system "chose for them"; intent-first puts the choice back with the speaker.
+- **His own words:** drafts are grounded in lines he has actually said before, retrieved on the laptop from his private log; a reply that reuses one is marked **your words**. Nothing leaves the device.
+- **Who's here and what was just said:** pick Priya, Maya or Doctor and the register changes (teasing vs clear and factual); the last few lines stay in memory so replies follow the thread. **Low energy** gives fewer, shorter replies.
+- **One-tap refine:** Shorter · Warmer · Funnier · More detail rewrite the chosen line, replacing the most expensive action for switch and eye-gaze users (editing) with one selection.
+- **Help:** always in the top bar. One press says "I need help, please come" aloud and alerts every caregiver's console in real time (content-free: a kind and a time).
 - **Every reply shows where it came from:** On-device (Gemini Nano), Cloud (Gemini, only if the speaker allows it) or Phrase bank. If AI is unavailable, the speaker's own phrases still answer, and the keyboard is always there.
-- **Caregivers** join with a one-time code, write a few lines about the speaker, and cloud Gemini turns them into a short style profile that the laptop then uses offline. They can prepare phrase packs before an appointment.
+- **Caregivers** join with a one-time code, write a few lines about the speaker, and cloud Gemini turns them into a short style profile that the laptop then uses offline. Their console shows **"Sam is answering…"** so nobody talks over him, and Help alerts with sound and a notification.
+- **Care assistant (agent):** Gemini with function calling prepares a clinic visit (a phrase pack in Sam's voice, questions worth asking) or explains the week. Its tools read only the profile, the phrases and content-free counters, run in the browser, and every call is shown; the pack is saved only when the caregiver presses Save.
 - **Private by design:** conversations never leave the device. A local log marks every line as chosen, edited, typed or phrase. Speakers can export or erase everything.
-- **Accessible:** large targets, keyboard shortcuts, and a one-switch scanning mode for people who control a computer with a single button.
+- **Accessible:** large targets, keyboard shortcuts, a one-switch scanning mode, and **dwell selection** (rest the pointer to choose), which works with eye trackers and head mice.
 - **Speed trial:** five everyday questions, timed against typing the same words at ALS typing speed.
 
 ## How we built it
@@ -28,8 +34,10 @@ Hybrid inference is the product, not a feature. We route each task by how often 
 | Task | How often | Where | AI Logic mode |
 |---|---|---|---|
 | Reply drafts, initials | Hundreds a day | On device, Gemini Nano | `ONLY_ON_DEVICE` |
+| One-tap refine | Several a conversation | On device first; cloud only if allowed | `ONLY_ON_DEVICE` → `ONLY_IN_CLOUD` |
 | Fallback when the device can't | Occasional | Cloud Gemini (Vertex AI), only if allowed | `ONLY_IN_CLOUD` |
 | Style profile, phrase packs | A few a month | Cloud Gemini, written by a caregiver | `ONLY_IN_CLOUD` |
+| Care assistant (function calling) | A few a week | Cloud Gemini plans, tools run in the browser | `ONLY_IN_CLOUD` + tools |
 | Storing what was said | Never | Nowhere | — |
 
 - A zero-dependency TypeScript core owns the engine: a fallback ladder (device → cloud → phrase bank), latest-wins scheduling so the model only works on the newest turn, drafting that starts when the partner pauses, a persisted cache, circuit breakers, a client cloud budget, schema-validated output and content-free telemetry. 80 unit tests, 90% coverage, architecture tests that fail the build if conversation content could reach a server.
@@ -38,6 +46,7 @@ Hybrid inference is the product, not a feature. We route each task by how often 
 - The web app is React on that core, with a hash router, an offline service worker, and an axe audit with 0 serious issues.
 
 ## Challenges we ran into
+- Our first live test answered from the cloud even on a laptop with Gemini Nano: a cold model takes about 20 s to load, so the first on-device calls hit the 4.5 s timeout and tripped the circuit breaker. Now the model loads at startup when it is already downloaded, the router skips the device (without counting a failure) until it is warm, and the UI says "Loading Gemini Nano…" meanwhile.
 - Gemini Nano on Chrome needed the Gemma 4 flag; without it the model download stayed at 0%. We measured 2.2 to 2.5 s per set of four replies through the Firebase SDK, so we start drafting when the partner pauses and stream replies in as they complete.
 - On a billed project the Gemini Developer API wanted separate prepaid credits, so we moved cloud inference to the Vertex AI backend of Firebase AI Logic, which bills to Google Cloud.
 - Small models drift, so every output is schema-constrained, parsed defensively and length-capped, and a bad answer simply drops to the next rung of the ladder.
@@ -51,7 +60,7 @@ Hybrid inference is the product, not a feature. We route each task by how often 
 Hybrid is a product decision before it is a technical one: privacy and cost decide the route, and the user should always see which route answered.
 
 ## What's next for Speak Up
-Testing with ALS families and speech therapists; Android and iOS clients sharing the same Firestore; eye-gaze input; learned voices; a clinic dashboard for speech therapists. The same loop helps anyone who can still read and choose but has lost their voice: motor neurone disease, laryngectomy, stroke.
+Testing with ALS families and speech therapists; Android and iOS clients sharing the same Firestore; push alerts through Cloud Messaging when the caregiver's console is closed; webcam head pointer on device; personal voice (installed neural voices today, a voice clone with an offline fallback next); a clinic dashboard for speech therapists. The same loop helps anyone who can still read and choose but has lost their voice: motor neurone disease, laryngectomy, stroke.
 
 ## Screenshots to upload (in this order)
 1. Landing hero with the playable card (`apps/web/public/share.jpg`)

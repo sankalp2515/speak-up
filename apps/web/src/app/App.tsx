@@ -10,6 +10,8 @@ import { LogScreen } from './features/log/LogScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { DataScreen } from './features/data/DataScreen';
 import { TrialScreen } from './features/trial/TrialScreen';
+import { HelpButton } from './features/help/HelpButton';
+import { useDwell } from './features/access/useDwell';
 
 const CaregiverScreen = lazy(() => import('./features/caregiver/CaregiverScreen').then((m) => ({ default: m.CaregiverScreen })));
 
@@ -31,6 +33,7 @@ export function App() {
   const st = useConversation();
   const headRef = useRef<HTMLHeadingElement>(null);
   const current = NAV.find((n) => n.to === route) ?? NAV[0]!;
+  useDwell(st.settings.accessMethod === 'dwell', st.settings.scanIntervalMs);
 
   useEffect(() => { if (!onboarded() && route !== '/welcome') navigate('/welcome'); }, [route]);
   useEffect(() => { headRef.current?.focus({ preventScroll: true }); document.title = `${current.title} · Speak Up`; }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -38,6 +41,7 @@ export function App() {
   if (route === '/welcome') return <Onboarding />;
 
   const device = st.modelDownloadProgress != null ? { cls: 'badge', text: `Preparing AI ${Math.round(st.modelDownloadProgress * 100)}%` }
+    : st.deviceAvailability === 'available' && !st.deviceReady ? { cls: 'badge', text: 'Loading Gemini Nano…' }
     : st.deviceAvailability === 'available' ? { cls: 'badge badge--device', text: svc.mode === 'demo' ? 'Recorded AI ready' : 'Gemini Nano ready' }
     : st.deviceAvailability === 'unavailable' ? { cls: 'badge badge--warn', text: 'No on-device AI' }
     : st.deviceAvailability === 'downloadable' || st.deviceAvailability === 'downloading' ? { cls: 'badge badge--warn', text: 'AI needs setup' }
@@ -63,6 +67,7 @@ export function App() {
             {svc.mode === 'demo' && <span className="badge badge--demo" title="No Firebase project connected: data stays in this browser; replies are recorded on-device runs or your phrases">Demo</span>}
             <span className={device.cls}>{device.text}</span>
             {!navigator.onLine && <span className="badge">Offline</span>}
+            <HelpButton />
           </div>
         </header>
         <main id="main-content" className="page">

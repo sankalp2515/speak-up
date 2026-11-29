@@ -1,4 +1,4 @@
-import type { Phrase, RuntimeConfig, Settings, StyleProfile } from './types.js';
+import type { Intent, Phrase, RuntimeConfig, Settings, StyleProfile } from './types.js';
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   suggestionsEnabled: true,
@@ -52,3 +52,16 @@ export const DEFAULT_PHRASES: readonly Phrase[] = Object.freeze(
     ] as const
   ).map(([text, category], i) => ({ id: `default-${i}`, text, category, pinned: false, source: 'manual' as const })),
 );
+
+/**
+ * Offline answers for each intent: when no model can draft, a chosen intent still gets replies that carry it
+ * (the speaker's meaning is never lost to a fallback).
+ */
+export const INTENT_PHRASES: Readonly<Record<Intent, readonly string[]>> = Object.freeze({
+  yes: ['Yes.', 'Yes, please.', 'Definitely.', 'Go on then.', 'Sounds good.', 'Of course.'],
+  no: ['No.', 'No, thank you.', 'Not for me.', "I'd rather not.", 'Not today.', 'No way.'],
+  later: ['Not now, later.', 'Maybe later.', 'Give me a minute.', 'Can we do it tomorrow?', 'After this.', 'Ask me again soon.'],
+  askBack: ['What about you?', 'How was your day?', 'What do you think?', 'Why do you ask?', 'And you?', 'Tell me more.'],
+  joke: ['Very funny.', 'You wish.', "I'll think about it. No.", 'Only if you sing.', 'Nice try.', 'Is that a promise?'],
+  feeling: ["I'm fine, thanks.", "I'm tired.", "I'm happy.", "I'm a bit low today.", "I'm worried.", "I'm in pain."],
+});

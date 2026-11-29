@@ -7,15 +7,16 @@ export * from './domain/text.js';
 export * from './ports/index.js';
 
 export { Store } from './application/store.js';
-export { HybridInferenceOrchestrator, extractCompletedStrings } from './application/inference/orchestrator.js';
-export type { SuggestRequest, CloudTaskRequest, OrchestratorDeps, OrchestratorDiagnostics } from './application/inference/orchestrator.js';
+export { HybridInferenceOrchestrator, extractCompletedStrings, deterministicShorter } from './application/inference/orchestrator.js';
+export type { SuggestRequest, RefineRequest, RefineResult, CloudTaskRequest, OrchestratorDeps, OrchestratorDiagnostics } from './application/inference/orchestrator.js';
+export { retrieveOwnLines, isOwnWords } from './application/memory/ownWords.js';
 export { routeLadder, ROUTE_RATIONALE } from './application/inference/policy.js';
 export { CircuitBreaker } from './application/inference/circuitBreaker.js';
 export { CloudBudget } from './application/inference/cloudBudget.js';
 export { LruTtlCache } from './application/inference/lruCache.js';
 export { LatestWinsScheduler, withTimeout } from './application/inference/scheduler.js';
 export { parseSuggestionList, parseSingleSentence, cleanSuggestion, suggestionsSchema, PROFILE_SCHEMA } from './application/inference/outputParser.js';
-export { getPrompts, renderProfile, PROMPT_VERSIONS } from './application/prompts/promptLibrary.js';
+export { getPrompts, renderProfile, renderContext, isFormalPartner, PROMPT_VERSIONS } from './application/prompts/promptLibrary.js';
 export { rankPhrases, reorderByInitials } from './application/phrases/phraseRanker.js';
 export { PhraseService } from './application/phrases/phraseService.js';
 export { deriveLearnedPhrases, DEFAULT_LEARN_OPTIONS } from './application/phrases/learnedPhrases.js';
@@ -26,5 +27,9 @@ export { InviteService, INVITE_TTL_MS } from './application/invites/inviteServic
 export { UtteranceLog, MAX_UTTERANCES } from './application/log/utteranceLog.js';
 export { MetricsAggregator } from './application/metrics/metricsAggregator.js';
 export { PauseDetector } from './application/conversation/pauseDetector.js';
-export { ConversationController } from './application/conversation/conversationController.js';
+export { ConversationController, HISTORY_IDLE_MS } from './application/conversation/conversationController.js';
 export type { ConversationState, ConversationStatus, ConversationDeps } from './application/conversation/conversationController.js';
+export { runCaregiverAgent, caregiverTools, summarizeUsage, AGENT_SYSTEM } from './application/agent/caregiverAgent.js';
+export type {
+  AgentCall, AgentMessage, AgentModelPort, AgentResult, AgentTool, AgentToolSpec, AgentTraceEntry, CaregiverAgentData,
+} from './application/agent/caregiverAgent.js';

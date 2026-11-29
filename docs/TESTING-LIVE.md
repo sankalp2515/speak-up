@@ -4,7 +4,7 @@ These need things only you have: Gemini Nano on your Chrome, a microphone, and y
 
 ## JR-03 · On-device Gemini Nano
 1. Use desktop Chrome (the profile where Gemini Nano downloaded earlier: `chrome.exe --user-data-dir="D:\ChromeNano"`). Confirm `chrome://flags/#gemma4-for-built-in-ai` is **Enabled**.
-2. Open https://speakup-als.web.app/app/ → if you see **Prepare on-device AI**, press it and wait.
+2. Open https://speakup-als.web.app/app/ → if you see **Prepare on-device AI**, press it and wait. If Gemini Nano is already downloaded it now loads by itself: the top bar shows **Loading Gemini Nano…** (cloud answers meanwhile, if allowed) and then **Gemini Nano ready**. Ask questions after that.
 3. The top bar should say **Gemini Nano ready**. Press **Try it as Sam**, then tap *Should we watch the cricket tonight?*
 4. **Pass:** the replies badge says **On-device · ~2–3 s**. Take a screenshot for Devpost.
 5. **If it says Cloud:** open DevTools → Console and copy any red lines.
@@ -26,3 +26,12 @@ These need things only you have: Gemini Nano on your Chrome, a microphone, and y
 1. Open the app once online, then visit Talk and Phrases.
 2. DevTools → Network → **Offline** (or airplane mode) → reload `/app/`.
 3. **Pass:** the app opens; with Gemini Nano ready, replies still come **On-device**; phrases still speak.
+
+
+## New features (2026-11-29)
+1. **Intent:** ask a question, tap **No** → all replies decline. Tap **Priya** first → warm/teasing; tap **Doctor** → clear and factual.
+2. **Refine:** choose a reply, tap **Funnier** or **Shorter** → pick an alternative.
+3. **Your words:** speak a few typed replies, ask a similar question later → a tile may show **your words**.
+4. **Help:** open the Caregivers page in a second window (or on the caregiver's phone, signed in), press **Help** in the top bar → "I need help, please come" is spoken and the console shows **Sam asked for help** with a chime (press **Notify me** once to get browser notifications).
+5. **Care assistant:** Caregivers → Care assistant → **Ask** → tool calls appear, then a staged phrase pack with **Save**.
+6. **Dwell:** Settings → How you control it → **Dwell** → rest the mouse on any button for the dwell time.

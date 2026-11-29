@@ -1,14 +1,22 @@
 /** Domain types. Pure data; no framework or Firebase types leak in here. */
 
 export type Role = 'caregiver' | 'slp';
-export type AccessMethod = 'pointer' | 'switch';
+/** pointer: touch/mouse/eye tracker clicks · switch: one-switch scanning · dwell: hover to select (eye trackers, head mice) · head: webcam head pointer with dwell. */
+export type AccessMethod = 'pointer' | 'switch' | 'dwell' | 'head';
+
+/** What the speaker means; the model only finds the words (agency first). */
+export type Intent = 'yes' | 'no' | 'later' | 'askBack' | 'joke' | 'feeling';
+/** One-tap rewrites of a chosen reply, instead of costly editing. */
+export type RefineMode = 'shorter' | 'warmer' | 'funnier' | 'detail';
+/** A turn kept in memory for coherent replies. Never persisted, never synced. */
+export interface ConversationTurn { who: 'partner' | 'me'; text: string; at: number }
 
 /** Where an answer came from. `device` and `cloud` are AI; `phrasebank` and `cache` are deterministic. */
 export type InferenceSource = 'device' | 'cloud' | 'phrasebank' | 'cache';
 /** Routes the orchestrator can attempt, in ladder order. */
 export type Route = 'device' | 'cloud' | 'phrasebank';
 
-export type Task = 'suggestReplies' | 'expandInitials' | 'buildProfile' | 'buildTopicPack';
+export type Task = 'suggestReplies' | 'expandInitials' | 'refineReply' | 'buildProfile' | 'buildTopicPack' | 'caregiverAgent';
 
 export interface Settings {
   suggestionsEnabled: boolean;
@@ -54,6 +62,8 @@ export interface Phrase {
 export interface Suggestion {
   text: string;
   source: InferenceSource;
+  /** True when the reply matches something the speaker has actually said before (on-device memory). */
+  ownWords?: boolean;
 }
 
 export interface SuggestionResult {

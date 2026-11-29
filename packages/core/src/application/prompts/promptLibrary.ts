@@ -1,5 +1,5 @@
 import { truncate } from '../../domain/text.js';
-import type { StyleProfile } from '../../domain/types.js';
+import type { ConversationTurn, Intent, Person, RefineMode, StyleProfile } from '../../domain/types.js';
 import { LIMITS } from '../../domain/validation.js';
 
 /**
@@ -17,7 +17,45 @@ export interface SuggestInput {
   profile: StyleProfile;
   replyCount: number;
   initials?: string[];
+  /** What the speaker means; every reply must carry it (agency: the speaker decides, the model finds words). */
+  intent?: Intent | null;
+  /** Who the speaker is talking with (register). */
+  partner?: Person | null;
+  /** Recent turns, oldest first. Held in memory only, never stored. */
+  history?: readonly ConversationTurn[];
+  /** Lines the speaker has said before (retrieved on device from the private log). */
+  ownLines?: readonly string[];
+  /** Fatigue-aware: keep replies very short. */
+  brief?: boolean;
 }
+
+export interface RefineInput {
+  text: string;
+  mode: RefineMode;
+  partnerTurn: string;
+  profile: StyleProfile;
+}
+
+const INTENT_RULE: Record<Intent, string> = {
+  yes: 'The speaker means YES: every reply must agree, each worded differently.',
+  no: 'The speaker means NO: every reply must decline, each worded differently, kindly or bluntly as fits their voice.',
+  later: 'The speaker means NOT NOW: every reply must defer to later, each worded differently.',
+  askBack: 'Every reply must be a short question back to the partner.',
+  joke: "Every reply must be light and funny, in the speaker's own humour.",
+  feeling: 'Every reply must say how the speaker feels.',
+};
+
+const REFINE_RULE: Record<RefineMode, string> = {
+  shorter: 'Make it shorter: at most 5 words, same meaning.',
+  warmer: 'Make it warmer and more affectionate, same meaning, at most 10 words.',
+  funnier: "Make it funnier in the speaker's own humour, same meaning, at most 10 words.",
+  detail: 'Add one specific, plausible detail from the profile, at most 14 words.',
+};
+
+const FORMAL = /doctor|nurse|therap|consultant|clinic|\bgp\b|carer|physio|specialist|\bdr\b/i;
+
+/** Formal partners (clinicians) get clear, factual wording; family and friends get warmth and teasing. */
+export const isFormalPartner = (p: Person): boolean => FORMAL.test(p.relation) || FORMAL.test(p.name);
 
 /** Compact profile rendering (≤ ~700 chars) shared by all conversation prompts. */
 export function renderProfile(p: StyleProfile): string {
@@ -30,32 +68,59 @@ export function renderProfile(p: StyleProfile): string {
   return lines.join('\n') || 'No profile yet. Use a warm, natural, adult voice.';
 }
 
+/** Conversation context (≤ ~700 chars): who is here, what was just said, how the speaker really talks, what they mean. */
+export function renderContext(i: Omit<SuggestInput, 'replyCount' | 'profile'>): string {
+  const out: string[] = [];
+  if (i.partner?.name) {
+    out.push(
+      `Talking with: ${i.partner.name}${i.partner.relation ? ` (${i.partner.relation})` : ''}. ` +
+        (isFormalPartner(i.partner) ? 'Use clear, factual, polite wording.' : 'Warm and familiar; teasing is fine if it fits.'),
+    );
+  }
+  const hist = (i.history ?? []).slice(-6);
+  if (hist.length) out.push('Conversation so far:\n' + hist.map((t) => `${t.who === 'me' ? 'Me' : 'Partner'}: ${truncate(t.text, 120)}`).join('\n'));
+  const own = (i.ownLines ?? []).slice(0, 3);
+  if (own.length) out.push('Things I have said before (match this voice; reuse one if it fits): ' + own.map((x) => `"${truncate(x, 90)}"`).join(' '));
+  if (i.intent) out.push(INTENT_RULE[i.intent]);
+  if (i.brief) out.push('Keep each reply under 5 words.');
+  return out.join('\n');
+}
+
+const withContext = (i: SuggestInput): string => {
+  const c = renderContext(i);
+  return c ? c + '\n' : '';
+};
+
 type Template = {
   suggest(i: SuggestInput): BuiltPrompt;
   expand(i: SuggestInput & { initials: string[] }): BuiltPrompt;
   profile(intake: string): BuiltPrompt;
   topicPack(context: string, profile: StyleProfile, count: number): BuiltPrompt;
+  refine(i: RefineInput): BuiltPrompt;
 };
 
 const v1: Template = {
-  suggest: ({ partnerTurn, profile, replyCount }) => ({
+  suggest: (i) => ({
     system:
       `You draft short spoken replies for a person who cannot speak and uses a communication aid.\n` +
-      `Speaker profile:\n${renderProfile(profile)}\n` +
-      `Rules: write in first person as the speaker; each reply max 8 words; vary the replies ` +
-      `(yes / no / feeling / question-back where sensible); never invent medical facts; plain text.`,
+      `Speaker profile:\n${renderProfile(i.profile)}\n` +
+      `Rules: write in first person as the speaker; each reply max ${i.brief ? 5 : 8} words; ` +
+      (i.intent ? '' : `vary the replies (yes / no / feeling / question-back where sensible); `) +
+      `keep their humour and slang, never sanitise; never invent medical facts; plain text.`,
     prompt:
-      `Partner said: "${truncate(partnerTurn, LIMITS.partnerTurn)}"\n` +
-      `Return a JSON array of exactly ${replyCount} different replies.`,
+      withContext(i) +
+      `Partner said: "${truncate(i.partnerTurn, LIMITS.partnerTurn)}"\n` +
+      `Return a JSON array of exactly ${i.replyCount} different replies.`,
   }),
-  expand: ({ partnerTurn, profile, initials }) => ({
+  expand: (i) => ({
     system:
       `You expand word initials typed by a person who cannot speak into ONE natural sentence they would say.\n` +
-      `Speaker profile:\n${renderProfile(profile)}\n` +
+      `Speaker profile:\n${renderProfile(i.profile)}\n` +
       `Rules: one word per initial, in order; first person; max 12 words.`,
     prompt:
-      (partnerTurn ? `Partner said: "${truncate(partnerTurn, LIMITS.partnerTurn)}"\n` : '') +
-      `Initials: ${initials.join(' ')}\nReturn a JSON array of up to 3 alternative sentences.`,
+      withContext({ ...i, intent: null, brief: false }) +
+      (i.partnerTurn ? `Partner said: "${truncate(i.partnerTurn, LIMITS.partnerTurn)}"\n` : '') +
+      `Initials: ${i.initials.join(' ')}\nReturn a JSON array of up to 3 alternative sentences.`,
   }),
   profile: (intake) => ({
     system:
@@ -72,14 +137,23 @@ const v1: Template = {
       `Rules: first person; each phrase max 10 words; practical and specific to the situation.`,
     prompt: `Situation: ${truncate(context, LIMITS.topicPackContext)}\nReturn a JSON array of ${count} phrases.`,
   }),
+  refine: ({ text, mode, partnerTurn, profile }) => ({
+    system:
+      `You rewrite one line a person who cannot speak is about to say, keeping it in their voice.\n` +
+      `Speaker profile:\n${renderProfile(profile)}\n` +
+      `${REFINE_RULE[mode]} First person; never change the meaning; plain text.`,
+    prompt:
+      (partnerTurn ? `Partner said: "${truncate(partnerTurn, LIMITS.partnerTurn)}"\n` : '') +
+      `Line: "${truncate(text, 200)}"\nReturn a JSON array of 2 alternatives.`,
+  }),
 };
 
 /** v2: terser system prompt (lower prefill cost) for A/B against v1 via Remote Config. */
 const v2: Template = {
   ...v1,
-  suggest: ({ partnerTurn, profile, replyCount }) => ({
-    system: `Draft first-person spoken replies (max 8 words each) for this AAC user.\n${renderProfile(profile)}`,
-    prompt: `Partner: "${truncate(partnerTurn, LIMITS.partnerTurn)}"\nJSON array of ${replyCount} varied replies.`,
+  suggest: (i) => ({
+    system: `Draft first-person spoken replies (max ${i.brief ? 5 : 8} words each) for this AAC user. Keep their humour.\n${renderProfile(i.profile)}`,
+    prompt: withContext(i) + `Partner: "${truncate(i.partnerTurn, LIMITS.partnerTurn)}"\nJSON array of ${i.replyCount} ${i.intent ? '' : 'varied '}replies.`,
   }),
 };
 

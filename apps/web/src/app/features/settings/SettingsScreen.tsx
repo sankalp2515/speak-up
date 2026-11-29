@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Settings } from '@speakup/core';
 import { useConversation, useServices } from '../../services';
 import { Icon, Toggle, useToast } from '../../ui/ui';
+import { PRESENCE_KEY, presenceEnabled } from '../talk/usePresence';
 
 export function SettingsScreen() {
   const svc = useServices();
@@ -13,6 +14,8 @@ export function SettingsScreen() {
   const [me, setMe] = useState(svc.identity.user());
   useEffect(() => svc.identity.onChange(setMe), [svc]);
   const [linking, setLinking] = useState(false);
+  const [sharePresence, setSharePresence] = useState(presenceEnabled());
+  const togglePresence = (v: boolean) => { setSharePresence(v); try { localStorage.setItem(PRESENCE_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
   const link = async () => {
     setLinking(true);
     try { await svc.identity.linkGoogle(); toast('Google account linked. Your data now follows you to other devices.'); }
@@ -57,6 +60,7 @@ export function SettingsScreen() {
           <Toggle label="Strict local" hint="Conversation never leaves this device, even if on-device AI is unavailable." checked={s.strictLocal} onChange={(v) => save({ strictLocal: v })} />
           <Toggle label="Allow cloud help" hint="When this device can’t draft, Gemini in the cloud may. Always shown with a Cloud badge." checked={s.allowCloud && !s.strictLocal} disabled={s.strictLocal} onChange={(v) => save({ allowCloud: v })} />
         </div>
+          <Toggle label="Show my circle when I’m answering" hint="Caregivers see “answering…” while you compose, so nobody talks over you. Only that signal is shared, never your words." checked={sharePresence} onChange={togglePresence} />
         <p className="banner"><Icon name="data" />What you say is never stored on a server. Export or erase everything in Your data.</p>
       </section>
 
@@ -80,8 +84,16 @@ export function SettingsScreen() {
         <h2 id="access-h">How you control it</h2>
         <div className="segmented" role="group" aria-label="Access method">
           <button type="button" aria-pressed={s.accessMethod === 'pointer'} onClick={() => save({ accessMethod: 'pointer' })}>Touch, mouse or eyes</button>
+          <button type="button" aria-pressed={s.accessMethod === 'dwell'} onClick={() => save({ accessMethod: 'dwell' })}>Dwell (eye gaze, head mouse)</button>
           <button type="button" aria-pressed={s.accessMethod === 'switch'} onClick={() => save({ accessMethod: 'switch' })}>One switch</button>
         </div>
+        {s.accessMethod === 'dwell' && (
+          <div className="field">
+            <label htmlFor="dwell">Dwell time: {(s.scanIntervalMs / 1000).toFixed(1)} s</label>
+            <input id="dwell" type="range" min={500} max={3000} step={100} value={Math.min(3000, s.scanIntervalMs)} onChange={(e) => save({ scanIntervalMs: Number(e.target.value) })} />
+            <span className="field__hint">Rest the pointer on anything to choose it. Works with eye trackers and head mice that move the mouse pointer. A ring fills while you dwell; look away to cancel.</span>
+          </div>
+        )}
         {s.accessMethod === 'switch' && (
           <div className="field">
             <label htmlFor="scan">Scan speed: {(s.scanIntervalMs / 1000).toFixed(1)} s per step</label>

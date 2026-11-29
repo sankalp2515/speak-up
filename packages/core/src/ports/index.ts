@@ -31,6 +31,12 @@ export interface InferencePort {
   deviceAvailability(): Promise<DeviceAvailability>;
   /** Must be called from a user gesture the first time (Chrome requirement for model download). */
   warmUp(onProgress?: (fraction: number) => void): Promise<void>;
+  /**
+   * False while the on-device model is not loaded yet. A cold Gemini Nano takes ~20 s to load, far beyond the
+   * per-reply device timeout, so the router skips the device until it is warm instead of timing out (and tripping
+   * the breaker). Optional: adapters that cannot tell omit it and are treated as warm.
+   */
+  isWarm?(): boolean;
 }
 
 export interface TranscriptEvent {
@@ -104,6 +110,20 @@ export interface AccountDataRepository {
   exportAll(speakerUid: string): Promise<Record<string, unknown>>;
   /** Deletes every remote document the speaker owns (batched, ≤ 500 writes per commit). Idempotent. */
   deleteAll(speakerUid: string): Promise<{ deleted: number }>;
+}
+
+/**
+ * Safety and presence signals for the circle of care. Content-free by construction: an alert is a kind and a
+ * time; presence is a boolean and a time. Never a word of the conversation.
+ */
+export interface CareAlert { id: string; kind: 'help'; at: number }
+export interface Presence { composing: boolean; at: number }
+export interface CareSignalsRepository {
+  raiseAlert(speakerUid: string, kind: CareAlert['kind']): Promise<void>;
+  /** Most recent alerts, newest first. */
+  subscribeAlerts(speakerUid: string, cb: (alerts: CareAlert[]) => void): Unsubscribe;
+  setPresence(speakerUid: string, composing: boolean): Promise<void>;
+  subscribePresence(speakerUid: string, cb: (p: Presence | null) => void): Unsubscribe;
 }
 
 export interface MetricsRepository {

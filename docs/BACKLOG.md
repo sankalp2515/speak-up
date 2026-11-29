@@ -132,3 +132,6 @@ Deadline: Mon 2026-11-30 14:00 PT. Criteria: Technological implementation, Desig
 | JR-14 | ☐ P2: enforce Firestore App Check after 24 h of verified traffic |
 | JR-15 | ☐ Yours: one consented real-user quote |
 | extra | ☑ Cold start 3.4 s (Remote Config no longer blocks startup) |
+| fix | ☑ On-device replies no longer fall back to the cloud on a cold model: auto warm-up at startup, `DEVICE_WARMING` skip (never trips the breaker), "Loading Gemini Nano…" status |
+| depth | ☑ Intent chips, your-words memory, who's here + conversation memory, one-tap refine, Low energy (docs/PRODUCT-DEPTH.md) |
+| depth | ☑ Help button + realtime caregiver alert; "is answering…" presence; dwell selection; care assistant agent (Gemini function calling) |

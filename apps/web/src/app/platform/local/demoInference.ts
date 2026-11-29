@@ -17,13 +17,21 @@ const wait = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', () => { clearTimeout(t); reject(new SpeakUpError('ABORTED', 'aborted')); }, { once: true });
   });
 
+/** The turn being answered is the last quoted partner line (conversation history lines are unquoted). */
 function partnerTurnOf(prompt: string): string | null {
-  const m = prompt.match(/Partner(?: said)?: "([^"]*)"/);
-  return m ? m[1]! : null;
+  const all = [...prompt.matchAll(/Partner(?: said)?: "([^"]*)"/g)];
+  return all.length ? all[all.length - 1]![1]! : null;
 }
+
+/** Prompts the recordings cannot honestly answer: initials, a chosen intent or partner, a refine. */
+const NOT_RECORDED = /Initials:|The speaker means|Every reply must|Talking with:|Line: "|Keep each reply under/;
 
 export class DemoInference implements InferencePort {
   private ready = false;
+
+  isWarm(): boolean {
+    return this.ready;
+  }
 
   async deviceAvailability(): Promise<DeviceAvailability> {
     return this.ready ? 'available' : 'downloadable';
@@ -41,7 +49,7 @@ export class DemoInference implements InferencePort {
   async generate(req: GenerateRequest): Promise<GenerateResponse> {
     if (req.route === 'cloud') return this.cloud(req);
     const turn = partnerTurnOf(req.prompt);
-    const hit = turn && !/Initials:/.test(req.prompt) ? RECORDED.find((r) => normalize(r.turn) === normalize(turn)) : undefined;
+    const hit = turn && !NOT_RECORDED.test(req.prompt) ? RECORDED.find((r) => normalize(r.turn) === normalize(turn)) : undefined;
     if (!hit) throw new SpeakUpError('DEVICE_UNAVAILABLE', 'Demo mode: no recorded on-device run for this turn', { route: 'device' });
     const json = JSON.stringify(hit.replies);
     await wait(1800, req.signal); // measured time to first token through the SDK

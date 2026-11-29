@@ -14,6 +14,22 @@ Written 2026-11-29 after a fresh judge review and a research pass. The current p
 
 **The gap nobody fills:** fast replies that are provably the user's own, steered by the user's intent, refined in one tap, with zero conversation data leaving the device.
 
+## Status (2026-11-29)
+| # | Feature | Status |
+|---|---|---|
+| 1 | Intent first | **Shipped**: intent chips; intent in prompt + cache key; intent-aware phrase bank offline |
+| 2 | One-tap refine | **Shipped**: device first, cloud only if allowed, deterministic "Shorter" offline |
+| 3 | Your words memory | **Shipped**: `retrieveOwnLines` on device, 3 lines in the prompt, "your words" tag |
+| 4 | Who's here + conversation memory | **Shipped**: people chips + Doctor, register rule, last 8 lines in memory (forgotten after 10 min) |
+| 5 | Companion / presence | **Shipped (console)**: "Sam is answering…" in the caregiver console; boolean only; opt-out in Settings |
+| 6 | Help alert | **Shipped**: top-bar Help, spoken aloud + realtime alert with sound and notification; FCM push when the console is closed is next |
+| 7 | Caregiver agent | **Shipped**: Gemini function calling, 4 client-side tools, visible trace, staged pack |
+| 8 | Personal voice | Installed neural voices (Settings); clone = roadmap |
+| 9 | Dwell selection | **Shipped** (eye trackers and head mice); webcam head pointer = roadmap |
+| 10 | Fatigue-aware pacing | **Shipped (manual)**: Low energy = max 3 replies, under 5 words |
+
+Also fixed: on-device replies falling back to the cloud on a cold model (auto warm-up + `DEVICE_WARMING` skip that never trips the breaker), and streamed replies are kept when only the stream's close is late.
+
 ## What we add (ranked by judge impact ÷ build time)
 
 ### 1. Intent first, words second (agency) — BUILD NOW

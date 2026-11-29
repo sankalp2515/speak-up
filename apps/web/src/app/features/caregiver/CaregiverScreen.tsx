@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { EMPTY_PROFILE, type Invite, type Member, type StyleProfile, type MetricsDelta } from '@speakup/core';
 import { useConversation, useServices } from '../../services';
 import { EmptyState, Icon, errorText, useToast } from '../../ui/ui';
+import { CareStatus } from './CareStatus';
+import { CareAgent } from './CareAgent';
 
 type Draft = Omit<StyleProfile, 'version'>;
 const fmtCode = (c: string) => c.replace(/(.{4})(.{4})(.{2})/, '$1 $2 $3');
@@ -161,6 +163,9 @@ export function CaregiverScreen() {
           </select>
         </div>
       )}
+
+      <CareStatus speakerUid={uid} name={targetName} />
+      <CareAgent speakerUid={uid} name={targetName} />
 
       <section className="card" aria-labelledby="prof-h">
         <div className="card__head">

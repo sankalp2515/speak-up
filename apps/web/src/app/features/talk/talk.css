@@ -23,7 +23,8 @@
 .chip-btn:active { transform: scale(0.97); }
 .chip-btn--lg { min-height: var(--tap); font-size: 16px; padding: 0 18px; }
 
-.talk__replies-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.talk__replies-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
+.talk__replies-head h2 { flex: none; }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .tiles__empty { grid-column: 1 / -1; padding: var(--s6); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; }
 .tile { position: relative; width: 100%; min-height: 104px; display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s4) var(--s4) var(--s4) var(--s4); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); text-align: left; cursor: pointer; font-size: 20px; line-height: 1.3; letter-spacing: -0.01em; transition: transform var(--t-press) var(--ease-out), border-color var(--t) var(--ease), background-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
@@ -63,3 +64,27 @@ li > .tile { animation: tile-in 160ms var(--ease-out) both; animation-delay: cal
   .talk__speak { flex: 1; }
   .listen { min-height: 56px; }
 }
+
+/* ---- Agency & context (intent, who's here, memory) ---- */
+.intents, .who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.intents__label { font-size: 13px; margin-right: 2px; }
+.who { margin: var(--s3) 0 var(--s2); }
+.chip-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.intent[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.intent--energy { min-height: 32px; font-size: 13px; }
+.talk__memory { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 8px; row-gap: 4px; font-size: 13px; margin: var(--s2) 0 var(--s3); }
+.talk__memory svg { margin-top: 1px; }
+.talk__memory .linkish { grid-column: 2; justify-self: start; }
+.linkish { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tile__own { position: absolute; right: 12px; bottom: 10px; font: 500 11px/1 var(--mono); padding: 4px 7px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.tile[aria-pressed="true"] .tile__own { background: rgb(255 255 255 / .22); color: inherit; }
+
+/* ---- One-tap refine ---- */
+.refine { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.refine .chip-btn:disabled { opacity: .55; cursor: default; }
+.refine .chip-btn[aria-busy="true"] { opacity: 1; border-color: var(--ink); }
+.alts { display: grid; gap: var(--s2); margin-top: var(--s3); }
+.alts__head { justify-content: space-between; font-size: 13px; }
+.alt { text-align: left; min-height: var(--tap); padding: 10px 16px; border-radius: var(--r-md, 12px); border: 1px solid var(--line-strong); background: var(--surface); font-size: 18px; cursor: pointer; animation: tile-in 160ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); transition: transform var(--t-press) var(--ease-out), border-color var(--t) var(--ease); }
+.alt:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) { .alt:hover { border-color: var(--ink); } }

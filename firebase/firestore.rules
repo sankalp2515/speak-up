@@ -1,8 +1,8 @@
 rules_version = '2';
 
-// Speak Up â€” Firestore security rules (the API authorization layer, see docs/ARCHITECTURE.md Â§5â€“6).
-// Principles: deny by default Â· least privilege Â· strict schema (keys().hasOnly) Â· size caps Â·
-// server timestamps Â· conversation content is never storable (no collection accepts it).
+// Speak Up - Firestore security rules (the API authorization layer, see docs/ARCHITECTURE.md S5-6).
+// Principles: deny by default | least privilege | strict schema (keys().hasOnly) | size caps |
+// server timestamps | conversation content is never storable (no collection accepts it).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -49,7 +49,7 @@ service cloud.firestore {
           isIntIn(s.replyCount, 2, 6) &&
           isStr(s.voiceURI, 0, 200) &&
           (s.rate is number && s.rate >= 0.5 && s.rate <= 2) &&
-          s.accessMethod in ['pointer', 'switch'] &&
+          s.accessMethod in ['pointer', 'switch', 'dwell', 'head'] &&
           isIntIn(s.scanIntervalMs, 500, 5000);
       }
 
@@ -132,6 +132,23 @@ service cloud.firestore {
         }
       }
 
+      // ---------- help alerts (safety; content-free: a kind and a server time, nothing else) ----------
+      match /alerts/{alertId} {
+        allow read: if canManage(uid);
+        allow create: if isSelf(uid) && data().keys().hasOnly(['kind', 'at']) &&
+          data().kind in ['help'] && serverNow(data().at);
+        allow delete: if isSelf(uid);
+        allow update: if false;
+      }
+
+      // ---------- presence: "is answering" (a boolean and a server time; never text) ----------
+      match /presence/{docId} {
+        allow read: if canManage(uid);
+        allow create, update: if isSelf(uid) && docId == 'current' &&
+          data().keys().hasOnly(['composing', 'at']) && isBool(data().composing) && serverNow(data().at);
+        allow delete: if isSelf(uid);
+      }
+
       // ---------- content-free daily metrics (increment-only counters) ----------
       match /metrics/{day} {
         allow read: if canManage(uid);
@@ -145,7 +162,7 @@ service cloud.firestore {
                   'deviceCount', 'cloudCount', 'phrasebankCount', 'cacheCount',
                   'deviceLatencyMsSum', 'cloudLatencyMsSum', 'fallbackCount'];
         }
-        // Counter absent, or a non-negative int below a sanity cap (no strings â†’ no content can be smuggled).
+        // Counter absent, or a non-negative int below a sanity cap (no strings -> no content can be smuggled).
         function okCounter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] < 1000000000); }
         // Increment-only: a counter may grow or stay, never shrink or disappear.
         function grew(n, o, k) { return !(k in o) || (k in n && n[k] >= o[k]); }
@@ -167,7 +184,7 @@ service cloud.firestore {
       }
     }
 
-    // ---------- caregiver â†’ speakers mirror (lets a caregiver list linked speakers in one query) ----------
+    // ---------- caregiver -> speakers mirror (lets a caregiver list linked speakers in one query) ----------
     match /caregivers/{cgUid}/speakers/{speakerUid} {
       allow read: if isSelf(cgUid);
       allow create: if isSelf(cgUid) &&

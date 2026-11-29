@@ -16,8 +16,15 @@ export function routeLadder(task: Task, settings: Settings, config: RuntimeConfi
       ladder.push('phrasebank'); // deterministic last resort: never empty
       return ladder;
     }
+    case 'refineReply': {
+      // Conversation content: same privacy rules as replies, but no phrase-bank rung (a rewrite needs a model).
+      const ladder: Route[] = ['device'];
+      if (!settings.strictLocal && settings.allowCloud && config.cloudFallbackEnabled) ladder.push('cloud');
+      return ladder;
+    }
     case 'buildProfile':
     case 'buildTopicPack':
+    case 'caregiverAgent':
       // Caregiver-initiated, consented, long-context tasks: cloud only (quality > latency).
       return ['cloud'];
   }
@@ -29,4 +36,6 @@ export const ROUTE_RATIONALE: Record<Task, string> = {
   expandInitials: 'Same as replies: runs per keystroke burst, so it must be local and free.',
   buildProfile: 'Rare, long intake, quality matters: cloud model, prepared online and used offline.',
   buildTopicPack: 'Rare, prepared before an appointment: cloud, then cached for offline use.',
+  refineReply: 'Rewrites one line of the conversation: on-device first, cloud only if the speaker allows it.',
+  caregiverAgent: 'Caregiver-initiated planning over content-free counters, the profile and phrases: cloud, with tools.',
 };

@@ -5,7 +5,7 @@
  */
 import {
   SpeakUpError, coerceProfile, coerceSettings, METRICS_KEYS,
-  type AccountDataRepository, type Invite, type LocalStore, type Member, type MembershipRepository, type MetricsDelta,
+  type AccountDataRepository, type CareAlert, type CareSignalsRepository, type Invite, type Presence, type LocalStore, type Member, type MembershipRepository, type MetricsDelta,
   type MetricsRepository, type Phrase, type PhraseRepository, type ProfileRepository, type Role, type Settings,
   type SettingsRepository, type StyleProfile, type Unsubscribe,
 } from '@speakup/core';
@@ -178,5 +178,47 @@ export class LocalAccountDataRepository implements AccountDataRepository {
     const days = (await this.store.get<string[]>(KV, k(uid, 'metricDays'))) ?? [];
     await Promise.all([...names.map((n) => this.store.delete(KV, k(uid, n))), ...days.map((d) => this.store.delete(KV, k(uid, `metrics:${d}`)))]);
     return { deleted: names.length + days.length };
+  }
+}
+
+/**
+ * Demo-mode care signals: same-device only, shared between tabs with BroadcastChannel so a caregiver console
+ * open in a second tab sees the Help alert and "is answering" live.
+ */
+export class LocalCareSignalsRepository implements CareSignalsRepository {
+  private readonly alerts = new Topic<CareAlert[]>();
+  private readonly presence = new Topic<Presence | null>();
+  private readonly channel: BroadcastChannel | null = typeof BroadcastChannel === 'function' ? new BroadcastChannel('speakup-care') : null;
+  private recent: CareAlert[] = [];
+  private last: Presence | null = null;
+
+  constructor() {
+    this.channel?.addEventListener('message', (e: MessageEvent<{ t: 'alert'; a: CareAlert } | { t: 'presence'; p: Presence }>) => {
+      if (e.data.t === 'alert') this.pushAlert(e.data.a, false);
+      else { this.last = e.data.p; this.presence.emit(this.last); }
+    });
+  }
+
+  private pushAlert(a: CareAlert, broadcast: boolean) {
+    this.recent = [a, ...this.recent].slice(0, 5);
+    this.alerts.emit(this.recent);
+    if (broadcast) this.channel?.postMessage({ t: 'alert', a });
+  }
+
+  async raiseAlert(_uid: string, kind: CareAlert['kind']) {
+    this.pushAlert({ id: `a-${Date.now()}`, kind, at: Date.now() }, true);
+  }
+  subscribeAlerts(_uid: string, cb: (a: CareAlert[]) => void): Unsubscribe {
+    cb(this.recent);
+    return this.alerts.on(cb);
+  }
+  async setPresence(_uid: string, composing: boolean) {
+    this.last = { composing, at: Date.now() };
+    this.presence.emit(this.last);
+    this.channel?.postMessage({ t: 'presence', p: this.last });
+  }
+  subscribePresence(_uid: string, cb: (p: Presence | null) => void): Unsubscribe {
+    cb(this.last);
+    return this.presence.on(cb);
   }
 }

@@ -7,15 +7,17 @@
  *
  * It never returns an empty result for conversation tasks: the phrase bank is the deterministic last rung.
  */
-import { DEFAULT_PHRASES } from '../../domain/defaults.js';
+import { DEFAULT_PHRASES, INTENT_PHRASES } from '../../domain/defaults.js';
 import { SpeakUpError } from '../../domain/errors.js';
 import { hashKey, normalize } from '../../domain/text.js';
 import type {
-  InferenceSource, Phrase, Route, RuntimeConfig, Settings, StyleProfile, SuggestionResult, Task,
+  ConversationTurn, InferenceSource, Intent, Person, Phrase, RefineMode, Route, RuntimeConfig, Settings, StyleProfile,
+  SuggestionResult, Task,
 } from '../../domain/types.js';
 import type {
   Clock, ConfigPort, InferenceEvent, InferencePort, JsonSchema, LocalStore, NetworkStatusPort, TelemetryPort,
 } from '../../ports/index.js';
+import { isOwnWords } from '../memory/ownWords.js';
 import { reorderByInitials, rankPhrases } from '../phrases/phraseRanker.js';
 import { getPrompts, type BuiltPrompt } from '../prompts/promptLibrary.js';
 import { CircuitBreaker } from './circuitBreaker.js';
@@ -33,9 +35,32 @@ export interface SuggestRequest {
   settings: Settings;
   phrases?: readonly Phrase[];
   usage?: ReadonlyMap<string, number>;
-  reason: 'speculative' | 'final' | 'initials';
+  reason: 'speculative' | 'final' | 'initials' | 'intent' | 'context';
+  /** The meaning the speaker chose (Yes, No, Not now...); the model only finds the words. */
+  intent?: Intent | null;
+  /** Who the speaker is talking with: sets the register. */
+  partner?: Person | null;
+  /** Recent turns, in memory only. */
+  history?: readonly ConversationTurn[];
+  /** The speaker's own past lines, retrieved on device. */
+  ownLines?: readonly string[];
+  /** Fatigue-aware brevity. */
+  brief?: boolean;
   /** Streaming: called with the suggestions completed so far (device/cloud only). */
   onPartial?: (texts: string[], route: Route) => void;
+}
+
+export interface RefineRequest {
+  text: string;
+  mode: RefineMode;
+  partnerTurn: string;
+  profile: StyleProfile;
+  settings: Settings;
+}
+
+export interface RefineResult {
+  alternatives: string[];
+  source: InferenceSource;
 }
 
 export interface CloudTaskRequest {
@@ -64,6 +89,7 @@ export interface OrchestratorDiagnostics {
 const CACHE_STORE = 'suggestionCache';
 const CACHE_KEY = 'entries';
 const CONVERSATION_CHANNEL = 'conversation';
+const REFINE_CHANNEL = 'refine';
 
 type CachedValue = { texts: string[]; source: 'device' | 'cloud' };
 
@@ -95,10 +121,15 @@ export class HybridInferenceOrchestrator {
   }
 
   /** Cache key: everything that changes the answer, nothing that doesn't. */
-  keyFor(req: Pick<SuggestRequest, 'task' | 'partnerTurn' | 'initials' | 'profile' | 'settings'>, cfg: RuntimeConfig): string {
+  keyFor(
+    req: Pick<SuggestRequest, 'task' | 'partnerTurn' | 'initials' | 'profile' | 'settings' | 'intent' | 'partner' | 'history' | 'brief'>,
+    cfg: RuntimeConfig,
+  ): string {
+    const lastMe = [...(req.history ?? [])].reverse().find((t) => t.who === 'me');
     return hashKey([
       req.task, normalize(req.partnerTurn), (req.initials ?? []).join(''), req.profile.version,
-      cfg.promptVersion, req.settings.replyCount,
+      cfg.promptVersion, req.settings.replyCount, req.intent ?? '', req.partner?.name ?? '', req.brief ? 1 : 0,
+      lastMe ? normalize(lastMe.text) : '',
     ]);
   }
 
@@ -107,6 +138,54 @@ export class HybridInferenceOrchestrator {
     const cfg = this.deps.config.get();
     const key = this.keyFor(req, cfg);
     return this.scheduler.run(CONVERSATION_CHANNEL, key, (signal) => this.runLadder(req, cfg, key, signal));
+  }
+
+  /**
+   * One-tap refine (Shorter, Warmer, Funnier, More detail) of the line the speaker is about to say.
+   * On device first (it is conversation content); cloud only when the speaker allows it. Never rejects except on
+   * abort: when no model can help, "shorter" falls back to a deterministic trim and the rest return no alternatives.
+   */
+  refine(req: RefineRequest): Promise<RefineResult> {
+    const cfg = this.deps.config.get();
+    const key = hashKey(['refine', req.mode, normalize(req.text), req.profile.version, cfg.promptVersion]);
+    return this.scheduler.run(REFINE_CHANNEL, key, async (signal) => {
+      const started = this.deps.clock.now();
+      const cached = this.cache.get(key);
+      if (cached) return { alternatives: cached.texts, source: 'cache' as const };
+      const { version, t } = getPrompts(cfg.promptVersion);
+      const built = t.refine({ text: req.text, mode: req.mode, partnerTurn: req.partnerTurn, profile: req.profile });
+      const asSuggest: SuggestRequest = { task: 'suggestReplies', partnerTurn: req.partnerTurn, profile: req.profile, settings: req.settings, reason: 'context' };
+      for (const route of routeLadder('refineReply', req.settings, cfg)) {
+        if (route === 'phrasebank') continue;
+        if (signal.aborted) throw SpeakUpError.from(signal.reason ?? new Error('aborted'), 'ABORTED');
+        const skip = this.guard(route);
+        if (skip) {
+          this.emit({ task: 'refineReply', route, outcome: 'skipped', reason: skip, promptVersion: version, at: started });
+          continue;
+        }
+        const t0 = this.deps.clock.now();
+        try {
+          const texts = (await this.attempt(route, asSuggest, built, 2, cfg, signal)).filter((x) => normalize(x) !== normalize(req.text));
+          this.breakers[route].success();
+          this.emit({ task: 'refineReply', route, outcome: 'ok', latencyMs: this.deps.clock.now() - t0, promptVersion: version, at: t0 });
+          if (texts.length) {
+            this.cache.set(key, { texts, source: route });
+            return { alternatives: texts, source: route };
+          }
+        } catch (e) {
+          const err = SpeakUpError.from(e, 'UNKNOWN', route);
+          if (err.code === 'ABORTED' && signal.aborted) {
+            this.breakers[route].release();
+            if (route === 'cloud') this.budget.refund();
+            throw err;
+          }
+          this.breakers[route].failure();
+          this.emit({ task: 'refineReply', route, outcome: 'failed', reason: err.code, latencyMs: this.deps.clock.now() - t0, promptVersion: version, at: t0 });
+        }
+      }
+      const trimmed = req.mode === 'shorter' ? deterministicShorter(req.text) : '';
+      return { alternatives: trimmed && normalize(trimmed) !== normalize(req.text) ? [trimmed] : [], source: 'phrasebank' as const };
+    });
   }
 
   /** Cancels any in-flight conversation suggestion (e.g. the speaker started typing freely). */
@@ -161,8 +240,9 @@ export class HybridInferenceOrchestrator {
     const n = req.settings.replyCount;
     const { version, t } = getPrompts(cfg.promptVersion);
 
+    const own = req.ownLines ?? [];
     const finish = (texts: string[], source: InferenceSource): SuggestionResult => ({
-      suggestions: texts.map((text) => ({ text, source })),
+      suggestions: texts.map((text) => (own.length && isOwnWords(text, own) ? { text, source, ownWords: true } : { text, source })),
       source,
       latencyMs: this.deps.clock.now() - started,
       attempts,
@@ -178,9 +258,10 @@ export class HybridInferenceOrchestrator {
     }
 
     const ladder = routeLadder(req.task, req.settings, cfg);
+    const ctx = { intent: req.intent, partner: req.partner, history: req.history, ownLines: req.ownLines, brief: req.brief };
     const built = req.task === 'expandInitials' && req.initials?.length
-      ? t.expand({ partnerTurn: req.partnerTurn, profile: req.profile, replyCount: n, initials: req.initials })
-      : t.suggest({ partnerTurn: req.partnerTurn, profile: req.profile, replyCount: n });
+      ? t.expand({ partnerTurn: req.partnerTurn, profile: req.profile, replyCount: n, initials: req.initials, ...ctx })
+      : t.suggest({ partnerTurn: req.partnerTurn, profile: req.profile, replyCount: n, ...ctx });
     const expected = req.task === 'expandInitials' ? Math.min(3, n) : n;
 
     for (const route of ladder) {
@@ -232,6 +313,8 @@ export class HybridInferenceOrchestrator {
 
   /** Returns a skip reason, or null when the route may be attempted. */
   private guard(route: 'device' | 'cloud'): string | null {
+    // A cold on-device model would only time out (and trip the breaker); skip it until it has loaded.
+    if (route === 'device' && this.deps.inference.isWarm?.() === false) return 'DEVICE_WARMING';
     if (!this.breakers[route].allow()) return 'BREAKER_OPEN';
     if (route === 'cloud') {
       if (!this.deps.network.online()) {
@@ -252,7 +335,9 @@ export class HybridInferenceOrchestrator {
     const timeoutMs = route === 'device' ? cfg.deviceTimeoutMs : cfg.cloudTimeoutMs;
     let buffer = '';
     let lastEmitted = 0;
-    const res = await withTimeout(
+    let streamed: string[] = [];
+    const min = req.task === 'expandInitials' ? 1 : Math.min(2, expected);
+    const run = withTimeout(
       (s) => this.deps.inference.generate({
         route,
         model: cfg.cloudModel,
@@ -264,6 +349,7 @@ export class HybridInferenceOrchestrator {
           ? (chunk) => {
               buffer += chunk;
               const partial = extractCompletedStrings(buffer);
+              streamed = partial;
               if (partial.length > lastEmitted) {
                 lastEmitted = partial.length;
                 req.onPartial?.(partial.slice(0, expected), route);
@@ -275,15 +361,26 @@ export class HybridInferenceOrchestrator {
       signal,
       () => new SpeakUpError(route === 'device' ? 'DEVICE_TIMEOUT' : 'CLOUD_TIMEOUT', `${route} timed out after ${timeoutMs} ms`, { route, retryable: true }),
     );
+    let res: Awaited<typeof run>;
+    try {
+      res = await run;
+    } catch (e) {
+      // Replies already streamed in (the route itself served them) are kept when only the stream's close was late:
+      // the speaker already sees them, and swapping them for the phrase bank would be a worse, flickering answer.
+      if (!signal.aborted && SpeakUpError.is(e, route === 'device' ? 'DEVICE_TIMEOUT' : 'CLOUD_TIMEOUT') && streamed.length >= min) {
+        return parseSuggestionList(JSON.stringify(streamed.slice(0, expected)), { min, max: expected });
+      }
+      throw e;
+    }
     // Privacy invariant: a device attempt must have been served on-device.
     if (route === 'device' && res.source !== 'device') {
       throw new SpeakUpError('DEVICE_UNAVAILABLE', 'Device route was not served on-device', { route });
     }
-    const min = req.task === 'expandInitials' ? 1 : Math.min(2, expected);
     return parseSuggestionList(res.text, { min, max: expected });
   }
 
   private phrasebank(req: SuggestRequest, n: number): string[] {
+    if (req.intent && !req.initials?.length) return INTENT_PHRASES[req.intent].slice(0, n);
     const pool = [...(req.phrases ?? []), ...DEFAULT_PHRASES];
     return rankPhrases({ partnerTurn: req.partnerTurn, phrases: pool, initials: req.initials, usage: req.usage, limit: n }).map((p) => p.text);
   }
@@ -306,6 +403,15 @@ export class HybridInferenceOrchestrator {
       this.deps.store?.set(CACHE_STORE, CACHE_KEY, this.cache.entries()).catch(() => undefined);
     }, 2000);
   }
+}
+
+/** Offline "Shorter": the first clause, at most 5 words, keeping the speaker's own words. */
+export function deterministicShorter(text: string): string {
+  const clause = text.split(/[,;:.!?]|\s[-–—]\s/)[0]?.trim() ?? '';
+  const words = (clause || text).split(/\s+/).filter(Boolean).slice(0, 5);
+  const out = words.join(' ');
+  if (!out) return '';
+  return out.charAt(0).toUpperCase() + out.slice(1) + (/[.!?]$/.test(out) ? '' : '.');
 }
 
 /** Extracts fully-closed JSON string literals from a partial JSON array stream. */
