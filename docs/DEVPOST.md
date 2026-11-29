@@ -20,6 +20,7 @@ Most people with ALS lose the ability to speak, but not the ability to think or 
 - **His own words:** drafts are grounded in lines he has actually said before, retrieved on the laptop from his private log; a reply that reuses one is marked **your words**. Nothing leaves the device.
 - **Who's here and what was just said:** pick Priya, Maya or Doctor and the register changes (teasing vs clear and factual); the last few lines stay in memory so replies follow the thread. **Low energy** gives fewer, shorter replies.
 - **One-tap refine:** Shorter · Warmer · Funnier · More detail rewrite the chosen line, replacing the most expensive action for switch and eye-gaze users (editing) with one selection.
+- **Prepare, then Talk:** before a clinic visit, a family visit or an interview, Speak Up asks the likely questions and Sam writes his answers at his own pace. The AI never writes first; one-tap edits (Shorter, Clearer, Add an example, Lead with the point) improve *his* answer and drop any rewrite that leaves his words. Practice fades the help (full answer, first words, the point, nothing), the cueing method speech therapists use. In the conversation, Talk offers his prepared answer first, instantly, marked **prepared**. Everything stays on the laptop; caregivers see only counts.
 - **Help:** always in the top bar. One press says "I need help, please come" aloud and alerts every caregiver: live in an open console, and as a **push notification on their phone or laptop even when Speak Up is closed** (a Cloud Function fans the alert out through Firebase Cloud Messaging). Content-free: who and when.
 - **Every reply shows where it came from:** On-device (Gemini Nano), Cloud (Gemini, only if the speaker allows it) or Phrase bank. If AI is unavailable, the speaker's own phrases still answer, and the keyboard is always there.
 - **Caregivers** join with a one-time code, write a few lines about the speaker, and cloud Gemini turns them into a short style profile that the laptop then uses offline. Their console shows **"Sam is answering…"** so nobody talks over him, and Help alerts with sound and a notification.
@@ -40,6 +41,8 @@ Hybrid inference is the product, not a feature. We route each task by how often 
 | Fallback when the device can't | Occasional | Cloud Gemini (Vertex AI), only if allowed | `ONLY_IN_CLOUD` |
 | Style profile, phrase packs | A few a month | Cloud Gemini, written by a caregiver | `ONLY_IN_CLOUD` |
 | Care assistant (function calling) | A few a week | Cloud Gemini plans, tools run in the browser | `ONLY_IN_CLOUD` + tools |
+| Prepare: tighten an answer, partner follow-up | When preparing | On device first; cloud only if allowed | `ONLY_ON_DEVICE` → `ONLY_IN_CLOUD` |
+| Prepare: story bank, practice, matching in Talk | Every question | On device, no model (key-word retrieval and a cue ladder) | none |
 | Storing what was said | Never | Nowhere | — |
 
 - A zero-dependency TypeScript core owns the engine: a fallback ladder (device → cloud → phrase bank), latest-wins scheduling so the model only works on the newest turn, drafting that starts when the partner pauses, a persisted cache, circuit breakers, a client cloud budget, schema-validated output and content-free telemetry. 80 unit tests, 90% coverage, architecture tests that fail the build if conversation content could reach a server.

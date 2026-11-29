@@ -163,7 +163,7 @@ service cloud.firestore {
         function counterKeys() {
           return ['turns', 'shown', 'accepted', 'edited', 'typed', 'selections',
                   'deviceCount', 'cloudCount', 'phrasebankCount', 'cacheCount',
-                  'deviceLatencyMsSum', 'cloudLatencyMsSum', 'fallbackCount'];
+                  'deviceLatencyMsSum', 'cloudLatencyMsSum', 'fallbackCount', 'prepAnswers', 'prepRecalls'];
         }
         // Counter absent, or a non-negative int below a sanity cap (no strings -> no content can be smuggled).
         function okCounter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] < 1000000000); }
@@ -175,14 +175,16 @@ service cloud.firestore {
             okCounter(d, 'edited') && okCounter(d, 'typed') && okCounter(d, 'selections') &&
             okCounter(d, 'deviceCount') && okCounter(d, 'cloudCount') && okCounter(d, 'phrasebankCount') &&
             okCounter(d, 'cacheCount') && okCounter(d, 'deviceLatencyMsSum') &&
-            okCounter(d, 'cloudLatencyMsSum') && okCounter(d, 'fallbackCount');
+            okCounter(d, 'cloudLatencyMsSum') && okCounter(d, 'fallbackCount') &&
+            okCounter(d, 'prepAnswers') && okCounter(d, 'prepRecalls');
         }
         function monotonic(n, o) {
           return grew(n, o, 'turns') && grew(n, o, 'shown') && grew(n, o, 'accepted') &&
             grew(n, o, 'edited') && grew(n, o, 'typed') && grew(n, o, 'selections') &&
             grew(n, o, 'deviceCount') && grew(n, o, 'cloudCount') && grew(n, o, 'phrasebankCount') &&
             grew(n, o, 'cacheCount') && grew(n, o, 'deviceLatencyMsSum') &&
-            grew(n, o, 'cloudLatencyMsSum') && grew(n, o, 'fallbackCount');
+            grew(n, o, 'cloudLatencyMsSum') && grew(n, o, 'fallbackCount') &&
+            grew(n, o, 'prepAnswers') && grew(n, o, 'prepRecalls');
         }
       }
     }

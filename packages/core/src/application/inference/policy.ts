@@ -16,6 +16,7 @@ export function routeLadder(task: Task, settings: Settings, config: RuntimeConfi
       ladder.push('phrasebank'); // deterministic last resort: never empty
       return ladder;
     }
+    case 'prepFollowUp':
     case 'refineReply': {
       // Conversation content: same privacy rules as replies, but no phrase-bank rung (a rewrite needs a model).
       const ladder: Route[] = ['device'];
@@ -37,5 +38,6 @@ export const ROUTE_RATIONALE: Record<Task, string> = {
   buildProfile: 'Rare, long intake, quality matters: cloud model, prepared online and used offline.',
   buildTopicPack: 'Rare, prepared before an appointment: cloud, then cached for offline use.',
   refineReply: 'Rewrites one line of the conversation: on-device first, cloud only if the speaker allows it.',
+  prepFollowUp: 'Asks a rehearsal follow-up question about a prepared answer: on-device first, cloud only if allowed.',
   caregiverAgent: 'Caregiver-initiated planning over content-free counters, the profile and phrases: cloud, with tools.',
 };

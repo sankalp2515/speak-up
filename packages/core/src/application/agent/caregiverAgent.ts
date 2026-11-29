@@ -68,6 +68,8 @@ export function summarizeUsage(rows: Array<{ day: string } & MetricsDelta>) {
     onDeviceOrCachedPct: pct((total.deviceCount ?? 0) + (total.cacheCount ?? 0), served),
     avgOnDeviceSeconds: total.deviceCount ? Math.round((total.deviceLatencyMsSum ?? 0) / total.deviceCount / 100) / 10 : null,
     fallbacks: total.fallbackCount ?? 0,
+    preparedAnswers: total.prepAnswers ?? 0,
+    practiceRecalls: total.prepRecalls ?? 0,
     perDay: rows.map((r) => ({ day: r.day, turns: r.turns ?? 0, selections: r.selections ?? 0 })),
   };
 }
@@ -76,7 +78,7 @@ export function caregiverTools(data: CaregiverAgentData, stage: (pack: { title: 
   return [
     {
       name: 'getUsageSummary',
-      description: 'Content-free usage counters for the last N days (turns, replies spoken, how often suggestions were accepted, edited or typed, selections per reply, on-device share, latency). Never contains any words that were said.',
+      description: 'Content-free usage counters for the last N days (turns, replies spoken, how often suggestions were accepted, edited or typed, selections per reply, on-device share, latency, answers prepared and practised in Prepare). Never contains any words that were said or prepared.',
       parameters: { type: 'object', properties: { days: { type: 'integer', description: 'Days to look back, 1 to 30' } }, required: ['days'] },
       run: async (args) => summarizeUsage(await data.metrics(clampInt(args.days, 1, 30, 7))),
     },

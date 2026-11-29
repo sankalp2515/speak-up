@@ -9,7 +9,7 @@ export * from './ports/index.js';
 export { Store } from './application/store.js';
 export { HybridInferenceOrchestrator, extractCompletedStrings, deterministicShorter } from './application/inference/orchestrator.js';
 export type { SuggestRequest, RefineRequest, RefineResult, CloudTaskRequest, OrchestratorDeps, OrchestratorDiagnostics } from './application/inference/orchestrator.js';
-export { retrieveOwnLines, isOwnWords } from './application/memory/ownWords.js';
+export { retrieveOwnLines, isOwnWords, keepsVoice } from './application/memory/ownWords.js';
 export { routeLadder, ROUTE_RATIONALE } from './application/inference/policy.js';
 export { CircuitBreaker } from './application/inference/circuitBreaker.js';
 export { CloudBudget } from './application/inference/cloudBudget.js';
@@ -28,6 +28,10 @@ export { UtteranceLog, MAX_UTTERANCES } from './application/log/utteranceLog.js'
 export { MetricsAggregator } from './application/metrics/metricsAggregator.js';
 export { PauseDetector } from './application/conversation/pauseDetector.js';
 export { FatigueTracker, DEFAULT_FATIGUE } from './application/conversation/fatigue.js';
+export { PrepController, feedbackFor } from './application/prep/prepController.js';
+export type { PrepState, PrepDeps, AnswerFeedback, PracticeItem } from './application/prep/prepController.js';
+export { StoryBank, cueFor, recalled, matchPrepared } from './application/prep/storyBank.js';
+
 export type { FatigueOptions } from './application/conversation/fatigue.js';
 export { ConversationController, HISTORY_IDLE_MS } from './application/conversation/conversationController.js';
 export type { ConversationState, ConversationStatus, ConversationDeps } from './application/conversation/conversationController.js';

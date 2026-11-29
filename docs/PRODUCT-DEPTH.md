@@ -26,6 +26,7 @@ Written 2026-11-29 after a fresh judge review and a research pass. The current p
 | 7 | Caregiver agent | **Shipped**: Gemini function calling, 4 client-side tools, visible trace, staged pack |
 | 8 | Personal voice | Installed neural voices (Settings); clone = roadmap |
 | 9 | Dwell selection + head pointer | **Shipped**: dwell for eye trackers/head mice; **webcam head pointer** (MediaPipe Face Landmarker, self-hosted WASM, camera never leaves the device) with dwell and Recenter |
+| 11 | Prepare → Talk | **Shipped**: scenarios (clinic, family, new person, team meeting, interview, hard conversation, your own); you answer first; voice-preserving edits; partner follow-ups; on-device story bank with a fading cue ladder; prepared answers appear first in Talk. See docs/PREP-PROPOSAL.md |
 | 10 | Fatigue-aware pacing | **Shipped**: Low energy (max 3 replies, under 5 words) + automatic suggestion when replies take ≥1.6× the speaker's own usual time (never switched on silently; Not now = 30 min quiet) |
 
 Also fixed: on-device replies falling back to the cloud on a cold model (auto warm-up + `DEVICE_WARMING` skip that never trips the breaker), and streamed replies are kept when only the stream's close is late.

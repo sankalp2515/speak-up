@@ -5,7 +5,7 @@ import { SpeakUpError } from '../../domain/errors.js';
  * Small on-device models drift: they wrap JSON in code fences, add numbering, or return a bullet
  * list despite a schema. This parser is deliberately forgiving on *format* and strict on *content*.
  */
-export function parseSuggestionList(raw: string, opts: { min: number; max: number }): string[] {
+export function parseSuggestionList(raw: string, opts: { min: number; max: number; maxChars?: number }): string[] {
   const text = raw.trim();
   let items: unknown[] | null = null;
 
@@ -36,7 +36,7 @@ export function parseSuggestionList(raw: string, opts: { min: number; max: numbe
   const out: string[] = [];
   const seen = new Set<string>();
   for (const item of items) {
-    const s = cleanSuggestion(typeof item === 'string' ? item : typeof item === 'object' && item ? String(Object.values(item)[0] ?? '') : '');
+    const s = cleanSuggestion(typeof item === 'string' ? item : typeof item === 'object' && item ? String(Object.values(item)[0] ?? '') : '', opts.maxChars);
     if (!s) continue;
     const k = s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
     if (!k || seen.has(k)) continue;
@@ -68,7 +68,7 @@ export function parseSingleSentence(raw: string): string {
   return cleaned;
 }
 
-export function cleanSuggestion(s: string): string {
+export function cleanSuggestion(s: string, maxChars: number = LIMITS.suggestion): string {
   let t = s
     .replace(/^```[a-z]*|```$/gi, '')
     .replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '') // bullets / numbering
@@ -77,7 +77,7 @@ export function cleanSuggestion(s: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (t === '[' || t === ']' || t === '{' || t === '}') return '';
-  if (t.length > LIMITS.suggestion) t = t.slice(0, LIMITS.suggestion).replace(/\s+\S*$/, '') + '…';
+  if (t.length > maxChars) t = t.slice(0, maxChars).replace(/\s+\S*$/, '') + '…';
   return t;
 }
 

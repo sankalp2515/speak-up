@@ -7,7 +7,35 @@ export type AccessMethod = 'pointer' | 'switch' | 'dwell' | 'head';
 /** What the speaker means; the model only finds the words (agency first). */
 export type Intent = 'yes' | 'no' | 'later' | 'askBack' | 'joke' | 'feeling';
 /** One-tap rewrites of a chosen reply, instead of costly editing. */
-export type RefineMode = 'shorter' | 'warmer' | 'funnier' | 'detail';
+export type RefineMode = 'shorter' | 'warmer' | 'funnier' | 'detail' | 'clearer' | 'example' | 'lead';
+
+/** Prepare: a situation the speaker gets ready for (clinic visit, family visit, interview, meeting...). */
+export interface PrepScenario {
+  id: string;
+  title: string;
+  /** Who asks (sets the partner's register in rehearsal and in Talk). */
+  who: string;
+  context: string;
+  questions: string[];
+  /** Comfortable answer length in words, for gentle, fluency-neutral feedback. */
+  targetWords: [number, number];
+  builtIn?: boolean;
+}
+
+/** A prepared answer in the speaker's own words (on device only). */
+export interface StoryLine {
+  id: string;
+  scenarioId: string;
+  question: string;
+  answer: string;
+  /** The one thing they want the listener to take away (optional). */
+  message?: string;
+  /** Practice cue level: 3 full answer, 2 first words, 1 the point only, 0 no help. */
+  cue: 0 | 1 | 2 | 3;
+  due: number;
+  recalls: number;
+  updatedAt: number;
+}
 /** A turn kept in memory for coherent replies. Never persisted, never synced. */
 export interface ConversationTurn { who: 'partner' | 'me'; text: string; at: number }
 
@@ -16,7 +44,7 @@ export type InferenceSource = 'device' | 'cloud' | 'phrasebank' | 'cache';
 /** Routes the orchestrator can attempt, in ladder order. */
 export type Route = 'device' | 'cloud' | 'phrasebank';
 
-export type Task = 'suggestReplies' | 'expandInitials' | 'refineReply' | 'buildProfile' | 'buildTopicPack' | 'caregiverAgent';
+export type Task = 'suggestReplies' | 'expandInitials' | 'refineReply' | 'prepFollowUp' | 'buildProfile' | 'buildTopicPack' | 'caregiverAgent';
 
 export interface Settings {
   suggestionsEnabled: boolean;
@@ -64,6 +92,8 @@ export interface Suggestion {
   source: InferenceSource;
   /** True when the reply matches something the speaker has actually said before (on-device memory). */
   ownWords?: boolean;
+  /** True when this is an answer the speaker prepared in Prepare for a question like this one. */
+  prepared?: boolean;
 }
 
 export interface SuggestionResult {
@@ -119,11 +149,15 @@ export interface MetricsDelta {
   deviceLatencyMsSum?: number;
   cloudLatencyMsSum?: number;
   fallbackCount?: number;
+  /** Prepare: answers saved to the story bank, and practice recalls without full help. Counts only. */
+  prepAnswers?: number;
+  prepRecalls?: number;
 }
 export type MetricsKey = keyof MetricsDelta;
 export const METRICS_KEYS: readonly MetricsKey[] = [
   'turns', 'shown', 'accepted', 'edited', 'typed', 'selections', 'deviceCount', 'cloudCount',
   'phrasebankCount', 'cacheCount', 'deviceLatencyMsSum', 'cloudLatencyMsSum', 'fallbackCount',
+  'prepAnswers', 'prepRecalls',
 ] as const;
 
 /** Runtime configuration (Remote Config backed, with in-code defaults). */

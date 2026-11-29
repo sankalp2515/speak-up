@@ -5,6 +5,7 @@
 import {
   AccountService, ConversationController, HybridInferenceOrchestrator, InviteService, MetricsAggregator, PhraseService, ProfileService,
   UtteranceLog, systemClock, type Settings, type Unsubscribe,
+  PrepController, StoryBank,
 } from '@speakup/core';
 import { CryptoIds, BrowserNetwork, RingTelemetry } from './browser.js';
 import { initFirebase, type SpeakUpFirebaseConfig } from './firebase/app.js';
@@ -65,11 +66,18 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
   const phrases = new PhraseService(repos.phrases, ids, orchestrator, promptVersion);
   const invites = new InviteService(repos.members, ids, clock);
   const account = new AccountService(repos.account, log, store, clock);
+  // Prepare: story bank on this device; prepared answers flow into Talk.
+  const prep = new PrepController({
+    orchestrator, bank: new StoryBank(store), metrics, clock, ids,
+    profile: () => conversation.store.getSnapshot().profile,
+    settings: () => conversation.store.getSnapshot().settings,
+    onBankChange: (lines) => conversation.setPreparedLines(lines),
+  });
 
   // Startup work that needs no user gesture. Config refresh resolves even offline.
   // Remote Config refreshes in the background: defaults apply until it lands (startup never waits on the network).
   void config.refresh().catch(() => undefined);
-  await Promise.all([orchestrator.init(), conversation.init()]);
+  await Promise.all([orchestrator.init(), conversation.init(), prep.init()]);
 
   // Flush content-free metrics when the tab is hidden or closed.
   if (typeof document !== 'undefined') {
@@ -105,6 +113,7 @@ export async function createSpeakUp(cfg: SpeakUpAppConfig) {
     config,
     orchestrator,
     conversation,
+    prep,
     profiles,
     phrases,
     invites,

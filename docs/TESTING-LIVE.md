@@ -37,4 +37,5 @@ These need things only you have: Gemini Nano on your Chrome, a microphone, and y
 5. **Care assistant:** Caregivers → Care assistant → **Ask** → tool calls appear, then a staged phrase pack with **Save**.
 6. **Dwell:** Settings → How you control it → **Dwell** → rest the mouse on any button for the dwell time.
 7. **Head pointer:** Settings → **Head (webcam)** → allow the camera → move your head; rest on a button to choose it; **Recenter** in the top bar.
+9. **Prepare → Talk:** Prepare → Clinic appointment → Next question ("How is your breathing…") → type an answer → **Save to my words**. Go to Talk and type "How's your breathing at night?" → your answer is the first reply, marked **prepared**. Back in Prepare, **Practise** shows the question with a fading hint.
 8. **Partner view:** speak a line → **Show to them** (Flip turns it around), or **Partner screen** opens a second window that updates as you speak.

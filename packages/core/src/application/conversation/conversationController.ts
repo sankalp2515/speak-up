@@ -10,8 +10,8 @@ import { DEFAULT_SETTINGS, EMPTY_PROFILE } from '../../domain/defaults.js';
 import { SpeakUpError } from '../../domain/errors.js';
 import { normalize, parseInitials } from '../../domain/text.js';
 import type {
-  ConversationTurn, DeviceAvailability, InferenceSource, Intent, Person, Phrase, RefineMode, Settings, StyleProfile, Suggestion,
-  Utterance, UtteranceOrigin,
+  ConversationTurn, DeviceAvailability, InferenceSource, Intent, Person, Phrase, RefineMode, Settings, StoryLine, StyleProfile,
+  Suggestion, Utterance, UtteranceOrigin,
 } from '../../domain/types.js';
 import type { Clock, ConfigPort, InferencePort, SpeechInputPort, SpeechOutputPort } from '../../ports/index.js';
 import type { HybridInferenceOrchestrator } from '../inference/orchestrator.js';
@@ -22,6 +22,7 @@ import { PauseDetector } from './pauseDetector.js';
 import { deriveLearnedPhrases } from '../phrases/learnedPhrases.js';
 import { retrieveOwnLines } from '../memory/ownWords.js';
 import { FatigueTracker } from './fatigue.js';
+import { matchPrepared } from '../prep/storyBank.js';
 
 /** Conversation memory is forgotten after this much silence (a new conversation has started). */
 export const HISTORY_IDLE_MS = 10 * 60_000;
@@ -97,6 +98,8 @@ export class ConversationController {
   /** Local authorship log snapshot for "your words" retrieval (on device only). */
   private logSnapshot: Utterance[] = [];
   private readonly fatigue = new FatigueTracker();
+  /** Answers prepared in Prepare (on device). */
+  private prepared: readonly StoryLine[] = [];
   /** When the current replies appeared (for pace). */
   private shownAt: number | null = null;
   private fatigueDismissedAt = 0;
@@ -146,6 +149,9 @@ export class ConversationController {
   setSettings(settings: Settings): void { this.store.set({ settings }); }
   setProfile(profile: StyleProfile): void { this.store.set({ profile }); }
   setPhrases(phrases: Phrase[]): void { this.store.set({ phrases }); }
+  /** Prepare → Talk: prepared answers ground drafts and appear instantly when a matching question is asked. */
+  setPreparedLines(lines: readonly StoryLine[]): void { this.prepared = lines; }
+  preparedCount(): number { return this.prepared.length; }
 
   // ---- agency & context ----
   /** The speaker decides the meaning (Yes, No, Not now...); the replies are re-drafted to carry it. Tap again to clear. */
@@ -349,7 +355,10 @@ export class ConversationController {
         intent: st.intent,
         partner: st.partner,
         history,
-        ownLines: retrieveOwnLines(this.logSnapshot, partnerTurn),
+        ownLines: retrieveOwnLines([
+          ...this.logSnapshot,
+          ...this.prepared.map((l) => ({ text: l.answer, partnerTurn: l.question, origin: 'typed' as const, at: l.updatedAt })),
+        ], partnerTurn),
         brief: st.brief,
         phrases: this.learned.length ? [...st.phrases, ...this.learned] : st.phrases,
         usage: this.usage,
@@ -360,8 +369,14 @@ export class ConversationController {
         }),
       });
       this.shownAt = this.d.clock.now();
+      // A prepared answer for this question comes first: the speaker's own words, already written, zero wait.
+      const ready = initials.length ? null : matchPrepared(this.prepared, partnerTurn);
+      const suggestions: Suggestion[] = ready
+        ? [{ text: ready.answer, source: 'phrasebank' as const, ownWords: true, prepared: true },
+          ...result.suggestions.filter((s) => normalize(s.text) !== normalize(ready.answer))].slice(0, Math.max(settings.replyCount, 2))
+        : result.suggestions;
       this.store.set({
-        suggestions: result.suggestions,
+        suggestions,
         suggestionSource: result.source,
         suggestionLatencyMs: result.latencyMs,
         status: this.store.getSnapshot().listening ? 'listening' : 'ready',

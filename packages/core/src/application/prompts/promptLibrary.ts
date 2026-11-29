@@ -50,7 +50,21 @@ const REFINE_RULE: Record<RefineMode, string> = {
   warmer: 'Make it warmer and more affectionate, same meaning, at most 10 words.',
   funnier: "Make it funnier in the speaker's own humour, same meaning, at most 10 words.",
   detail: 'Add one specific, plausible detail from the profile, at most 14 words.',
+  // Prepare: improve the speaker's own prepared answer, never replace it.
+  clearer: 'Make it clearer and better ordered. Reuse their own words and phrases; same meaning; no longer than the original.',
+  example: 'Add one short concrete example only if it is implied by what they said. Never invent facts. Keep their words.',
+  lead: 'Put the main point first; if it is a story, order it as situation, what they did, result. Keep their words; no longer than the original.',
 };
+
+/** Prepare rewrites keep long answers (interviews); Talk rewrites stay short. */
+export const isPrepMode = (m: RefineMode): boolean => m === 'clearer' || m === 'example' || m === 'lead';
+
+export interface FollowUpInput {
+  who: string;
+  context: string;
+  question: string;
+  answer: string;
+}
 
 const FORMAL = /doctor|nurse|therap|consultant|clinic|\bgp\b|carer|physio|specialist|\bdr\b/i;
 
@@ -97,6 +111,7 @@ type Template = {
   profile(intake: string): BuiltPrompt;
   topicPack(context: string, profile: StyleProfile, count: number): BuiltPrompt;
   refine(i: RefineInput): BuiltPrompt;
+  followUp(i: FollowUpInput): BuiltPrompt;
 };
 
 const v1: Template = {
@@ -144,7 +159,14 @@ const v1: Template = {
       `${REFINE_RULE[mode]} First person; never change the meaning; plain text.`,
     prompt:
       (partnerTurn ? `Partner said: "${truncate(partnerTurn, LIMITS.partnerTurn)}"\n` : '') +
-      `Line: "${truncate(text, 200)}"\nReturn a JSON array of 2 alternatives.`,
+      `Line: "${truncate(text, isPrepMode(mode) ? 1200 : 200)}"\nReturn a JSON array of 2 alternatives.`,
+  }),
+  followUp: ({ who, context, question, answer }) => ({
+    system:
+      `You play ${truncate(who, 40)} in a practice conversation. Situation: ${truncate(context, 200)}\n` +
+      `Ask ONE short, natural follow-up question (max 16 words) about what the person just said. ` +
+      `Do not answer for them, do not give feedback, do not praise.`,
+    prompt: `You asked: "${truncate(question, 200)}"\nThey answered: "${truncate(answer, 1200)}"\nReturn a JSON array with 1 question.`,
   }),
 };
 

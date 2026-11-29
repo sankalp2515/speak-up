@@ -12,6 +12,7 @@ import { usePresence } from './usePresence';
 import { ShowToThem, openPartnerWindow } from '../partner/PartnerScreen';
 import { useScanning } from './useScanning';
 import './talk.css';
+import '../prepare/prepare.css';
 
 /** The speaker picks the meaning; the model only finds the words (agency, docs/PRODUCT-DEPTH.md #1). */
 const INTENTS: Array<[Intent, string]> = [['yes', 'Yes'], ['no', 'No'], ['later', 'Not now'], ['askBack', 'Ask back'], ['joke', 'Joke'], ['feeling', 'Feeling']];
@@ -198,7 +199,7 @@ export function TalkScreen() {
           <p className="banner">Suggestions are off. Type below or use your phrases. You can turn them on in Settings.</p>
         ) : (
           <ol className="tiles" aria-live="polite" aria-busy={thinking}>
-            {st.suggestions.length === 0 && !thinking && <li className="tiles__empty muted">Replies appear here about two seconds after they speak.</li>}
+            {st.suggestions.length === 0 && !thinking && <li className="tiles__empty muted">Replies appear here about two seconds after they speak.{c.preparedCount() ? ` ${c.preparedCount()} prepared answers are ready.` : <> Seeing a doctor or family soon? <a href="#/prepare">Prepare your answers</a>.</>}</li>}
             {thinking && st.suggestions.length === 0 && Array.from({ length: replyCount }, (_, i) => <li key={`s${i}`} className="tile skeleton" aria-hidden="true" />)}
             {st.suggestions.map((s, i) => (
               <li key={`${st.partnerTurn}-${st.initials}-${i}`} style={{ '--i': i } as React.CSSProperties}>
@@ -208,7 +209,8 @@ export function TalkScreen() {
                 >
                   <span className="tile__n" aria-hidden="true">{i + 1}</span>
                   <span className="tile__text">{s.text}</span>
-                  {s.ownWords && <span className="tile__own" title="You have said this before: drafted from your own words, kept on this device">your words</span>}
+                  {s.prepared ? <span className="tile__prep" title="You prepared this answer in Prepare">prepared</span>
+                    : s.ownWords && <span className="tile__own" title="You have said this before: drafted from your own words, kept on this device">your words</span>}
                 </button>
               </li>
             ))}

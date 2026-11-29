@@ -7,7 +7,7 @@
  */
 import {
   AccountService, ConversationController, DEFAULT_CONFIG, HybridInferenceOrchestrator, InviteService, MetricsAggregator,
-  PhraseService, ProfileService, UtteranceLog, systemClock,
+  PhraseService, PrepController, ProfileService, StoryBank, UtteranceLog, systemClock,
   type AccountDataRepository, type AgentModelPort, type CareSignalsRepository, type ConfigPort, type MembershipRepository, type MetricsRepository, type RuntimeConfig,
   type Settings, type SpeechOutputPort, type Unsubscribe,
 } from '@speakup/core';
@@ -42,6 +42,8 @@ export interface AppServices {
   caregiverUid: () => Promise<string>;
   displayName: string;
   conversation: ConversationController;
+  /** Prepare: get ready for a conversation in your own words; prepared answers feed Talk. */
+  prep: PrepController;
   phrases: PhraseService;
   profiles: ProfileService;
   invites: InviteService;
@@ -107,6 +109,7 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
     caregiverUid: async () => app.auth.current()?.uid ?? uid,
     displayName: defaultName,
     conversation: app.conversation,
+    prep: app.prep,
     phrases: app.phrases,
     profiles: app.profiles,
     invites: app.invites,
@@ -159,8 +162,14 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
   const phrases = new PhraseService(repos.phrases, ids, orchestrator, promptVersion);
   const invites = new InviteService(repos.members, ids, clock);
   const account = new AccountService(repos.account, log, store, clock);
+  const prep = new PrepController({
+    orchestrator, bank: new StoryBank(store), metrics, clock, ids,
+    profile: () => conversation.store.getSnapshot().profile,
+    settings: () => conversation.store.getSnapshot().settings,
+    onBankChange: (lines) => conversation.setPreparedLines(lines),
+  });
 
-  await Promise.all([orchestrator.init(), conversation.init()]);
+  await Promise.all([orchestrator.init(), conversation.init(), prep.init()]);
 
   const existing = await repos.settings.get(uid);
   if (!existing) await repos.settings.save(uid, defaultName, conversation.store.getSnapshot().settings);
@@ -191,6 +200,7 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
     caregiverUid: async () => demoUser.uid,
     displayName,
     conversation,
+    prep,
     phrases,
     profiles,
     invites,

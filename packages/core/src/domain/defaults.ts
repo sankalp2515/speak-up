@@ -1,4 +1,4 @@
-import type { Intent, Phrase, RuntimeConfig, Settings, StyleProfile } from './types.js';
+import type { Intent, Phrase, PrepScenario, RuntimeConfig, Settings, StyleProfile } from './types.js';
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   suggestionsEnabled: true,
@@ -65,3 +65,40 @@ export const INTENT_PHRASES: Readonly<Record<Intent, readonly string[]>> = Objec
   joke: ['Very funny.', 'You wish.', "I'll think about it. No.", 'Only if you sing.', 'Nice try.', 'Is that a promise?'],
   feeling: ["I'm fine, thanks.", "I'm tired.", "I'm happy.", "I'm a bit low today.", "I'm worried.", "I'm in pain."],
 });
+
+/**
+ * Built-in Prepare situations. The first ones are the speaker's own hardest moments (where typing speed hurts most);
+ * the rest serve anyone getting ready for a conversation that matters. Prepared answers then surface in Talk.
+ */
+export const PREP_SCENARIOS: readonly PrepScenario[] = Object.freeze([
+  {
+    id: 'clinic', title: 'Clinic appointment', who: 'Doctor', builtIn: true, targetWords: [5, 40],
+    context: 'A check-up with the neurologist or ALS clinic team.',
+    questions: ['How have you been since your last visit?', 'How is your breathing, especially at night?', 'Any trouble swallowing or choking on drinks?', 'How are you sleeping?', 'What would you like to ask us today?'],
+  },
+  {
+    id: 'family', title: 'Family visit', who: 'Family', builtIn: true, targetWords: [3, 30],
+    context: 'Family or friends coming round for the afternoon.',
+    questions: ['How are you feeling today?', 'What have you been up to this week?', 'Do you need anything while we are here?', 'What shall we do this afternoon?', 'Anything you want to tell us?'],
+  },
+  {
+    id: 'new-person', title: 'Meeting someone new', who: 'Someone new', builtIn: true, targetWords: [5, 40],
+    context: 'Getting to know a new carer, neighbour or colleague.',
+    questions: ['Tell me a bit about yourself.', 'What do you like to do in your free time?', 'How would you like me to talk with you?', 'What should I know to help you best?'],
+  },
+  {
+    id: 'standup', title: 'Team meeting update', who: 'Colleague', builtIn: true, targetWords: [20, 70],
+    context: 'A short update in a team meeting.',
+    questions: ['What did you work on since last time?', 'What are you working on next?', 'Is anything blocking you?', 'Is there anything you need from the team?'],
+  },
+  {
+    id: 'interview', title: 'Job interview', who: 'Interviewer', builtIn: true, targetWords: [40, 140],
+    context: 'A job interview with behavioural questions.',
+    questions: ['Tell me about yourself.', 'Tell me about a time you solved a difficult problem.', 'Tell me about a time you disagreed with someone at work.', 'Why do you want this role?', 'What questions do you have for us?'],
+  },
+  {
+    id: 'hard-talk', title: 'A difficult conversation', who: 'Someone close', builtIn: true, targetWords: [10, 80],
+    context: 'Saying something important that is hard to say.',
+    questions: ['What is on your mind?', 'How does that make you feel?', 'What would you like to happen?', 'What do you need from me?'],
+  },
+]);

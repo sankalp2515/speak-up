@@ -10,6 +10,7 @@ import { LogScreen } from './features/log/LogScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { DataScreen } from './features/data/DataScreen';
 import { TrialScreen } from './features/trial/TrialScreen';
+import { PrepareScreen } from './features/prepare/PrepareScreen';
 import { HelpButton } from './features/help/HelpButton';
 import { useDwell } from './features/access/useDwell';
 import { useHeadPointer } from './features/access/useHeadPointer';
@@ -19,6 +20,7 @@ const CaregiverScreen = lazy(() => import('./features/caregiver/CaregiverScreen'
 
 const NAV: Array<{ to: RoutePath; label: string; icon: string; title: string; lead?: string }> = [
   { to: '/', label: 'Talk', icon: 'talk', title: 'Talk' },
+  { to: '/prepare', label: 'Prepare', icon: 'prepare', title: 'Prepare', lead: 'Get ready for a conversation that matters. Write your answers calmly now, in your own words; Talk brings them up when the question comes.' },
   { to: '/phrases', label: 'Phrases', icon: 'phrases', title: 'Phrases', lead: 'One tap to say the things you say every day.' },
   { to: '/caregiver', label: 'Caregivers', icon: 'care', title: 'Caregivers', lead: 'Invite family and therapists, and teach Speak Up how you talk.' },
   { to: '/log', label: 'Log', icon: 'log', title: 'Your log', lead: 'A private record of what you said and how.' },
@@ -86,6 +88,7 @@ export function App() {
             <div className="page__head"><h1 ref={headRef} tabIndex={-1}>{current.title}</h1><p className="muted lead">{current.lead}</p></div>
           ) : <h1 ref={headRef} tabIndex={-1} className="sr-only">Talk</h1>}
           {route === '/' && <TalkScreen />}
+          {route === '/prepare' && <PrepareScreen />}
           {route === '/phrases' && <PhrasesScreen />}
           {route === '/log' && <LogScreen />}
           {route === '/settings' && <SettingsScreen />}
@@ -95,7 +98,7 @@ export function App() {
         </main>
       </div>
       <nav className="tabbar" aria-label="Main">
-        {NAV.slice(0, 5).map((n) => <Link key={n.to} to={n.to}><Icon name={n.icon} /><span>{n.label}</span></Link>)}
+        {NAV.filter((n) => ['/', '/prepare', '/phrases', '/caregiver', '/settings'].includes(n.to)).map((n) => <Link key={n.to} to={n.to}><Icon name={n.icon} /><span>{n.label}</span></Link>)}
       </nav>
     </div>
   );

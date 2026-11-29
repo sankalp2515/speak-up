@@ -23,13 +23,15 @@ export class AccountService {
   ) {}
 
   async exportAll(speakerUid: string): Promise<string> {
-    const [remote, utterances] = await Promise.all([this.remote.exportAll(speakerUid), this.log.list()]);
+    const [remote, utterances, storyBank] = await Promise.all([
+      this.remote.exportAll(speakerUid), this.log.list(), this.local.get('kv', 'storyBank').catch(() => undefined),
+    ]);
     return JSON.stringify({
       schema: EXPORT_SCHEMA,
       exportedAt: new Date(this.clock.now()).toISOString(),
       speakerUid,
       remote,
-      local: { utterances },
+      local: { utterances, storyBank: storyBank ?? [] },
     }, null, 2);
   }
 

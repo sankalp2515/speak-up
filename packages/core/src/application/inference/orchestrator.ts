@@ -17,9 +17,9 @@ import type {
 import type {
   Clock, ConfigPort, InferenceEvent, InferencePort, JsonSchema, LocalStore, NetworkStatusPort, TelemetryPort,
 } from '../../ports/index.js';
-import { isOwnWords } from '../memory/ownWords.js';
+import { isOwnWords, keepsVoice } from '../memory/ownWords.js';
 import { reorderByInitials, rankPhrases } from '../phrases/phraseRanker.js';
-import { getPrompts, type BuiltPrompt } from '../prompts/promptLibrary.js';
+import { getPrompts, isPrepMode, type BuiltPrompt } from '../prompts/promptLibrary.js';
 import { CircuitBreaker } from './circuitBreaker.js';
 import { CloudBudget } from './cloudBudget.js';
 import { LruTtlCache } from './lruCache.js';
@@ -55,6 +55,14 @@ export interface RefineRequest {
   mode: RefineMode;
   partnerTurn: string;
   profile: StyleProfile;
+  settings: Settings;
+}
+
+export interface FollowUpRequest {
+  who: string;
+  context: string;
+  question: string;
+  answer: string;
   settings: Settings;
 }
 
@@ -154,6 +162,8 @@ export class HybridInferenceOrchestrator {
       if (cached) return { alternatives: cached.texts, source: 'cache' as const };
       const { version, t } = getPrompts(cfg.promptVersion);
       const built = t.refine({ text: req.text, mode: req.mode, partnerTurn: req.partnerTurn, profile: req.profile });
+      const prep = isPrepMode(req.mode);
+      const maxChars = prep ? 1400 : undefined;
       const asSuggest: SuggestRequest = { task: 'suggestReplies', partnerTurn: req.partnerTurn, profile: req.profile, settings: req.settings, reason: 'context' };
       for (const route of routeLadder('refineReply', req.settings, cfg)) {
         if (route === 'phrasebank') continue;
@@ -165,7 +175,10 @@ export class HybridInferenceOrchestrator {
         }
         const t0 = this.deps.clock.now();
         try {
-          const texts = (await this.attempt(route, asSuggest, built, 2, cfg, signal)).filter((x) => normalize(x) !== normalize(req.text));
+          const texts = (await this.attempt(route, asSuggest, built, 2, cfg, signal, maxChars))
+            .filter((x) => normalize(x) !== normalize(req.text))
+            // Prepare: a rewrite must stay mostly in the speaker's own words, or it is dropped.
+            .filter((x) => !prep || keepsVoice(req.text, x, req.mode === 'example' ? 0.34 : 0.5));
           this.breakers[route].success();
           this.emit({ task: 'refineReply', route, outcome: 'ok', latencyMs: this.deps.clock.now() - t0, promptVersion: version, at: t0 });
           if (texts.length) {
@@ -185,6 +198,43 @@ export class HybridInferenceOrchestrator {
       }
       const trimmed = req.mode === 'shorter' ? deterministicShorter(req.text) : '';
       return { alternatives: trimmed && normalize(trimmed) !== normalize(req.text) ? [trimmed] : [], source: 'phrasebank' as const };
+    });
+  }
+
+  /**
+   * Prepare: one rehearsal follow-up question from the partner about the speaker's answer. On device first, cloud
+   * only if allowed; returns null when no model can help (the screen simply moves to the next question).
+   */
+  followUp(req: FollowUpRequest): Promise<string | null> {
+    const cfg = this.deps.config.get();
+    const key = hashKey(['followUp', normalize(req.question), normalize(req.answer), cfg.promptVersion]);
+    return this.scheduler.run('prep', key, async (signal) => {
+      const { version, t } = getPrompts(cfg.promptVersion);
+      const built = t.followUp(req);
+      const asSuggest: SuggestRequest = { task: 'suggestReplies', partnerTurn: req.question, profile: { version: 0, summary: '', people: [], interests: [], signaturePhrases: [], tone: '' }, settings: req.settings, reason: 'context' };
+      for (const route of routeLadder('prepFollowUp', req.settings, cfg)) {
+        if (route === 'phrasebank') continue;
+        if (signal.aborted) throw SpeakUpError.from(signal.reason ?? new Error('aborted'), 'ABORTED');
+        if (this.guard(route)) continue;
+        const t0 = this.deps.clock.now();
+        try {
+          const [q] = await this.attempt(route, asSuggest, built, 1, cfg, signal, 200);
+          this.breakers[route].success();
+          this.emit({ task: 'prepFollowUp', route, outcome: 'ok', latencyMs: this.deps.clock.now() - t0, promptVersion: version, at: t0 });
+          if (q && /\?\s*$/.test(q)) return q;
+          if (q) return `${q.replace(/[.!]+$/, '')}?`;
+        } catch (e) {
+          const err = SpeakUpError.from(e, 'UNKNOWN', route);
+          if (err.code === 'ABORTED' && signal.aborted) {
+            this.breakers[route].release();
+            if (route === 'cloud') this.budget.refund();
+            throw err;
+          }
+          this.breakers[route].failure();
+          this.emit({ task: 'prepFollowUp', route, outcome: 'failed', reason: err.code, latencyMs: this.deps.clock.now() - t0, promptVersion: version, at: t0 });
+        }
+      }
+      return null;
     });
   }
 
@@ -331,6 +381,7 @@ export class HybridInferenceOrchestrator {
 
   private async attempt(
     route: 'device' | 'cloud', req: SuggestRequest, built: BuiltPrompt, expected: number, cfg: RuntimeConfig, signal: AbortSignal,
+    maxChars?: number,
   ): Promise<string[]> {
     const timeoutMs = route === 'device' ? cfg.deviceTimeoutMs : cfg.cloudTimeoutMs;
     let buffer = '';
@@ -368,7 +419,7 @@ export class HybridInferenceOrchestrator {
       // Replies already streamed in (the route itself served them) are kept when only the stream's close was late:
       // the speaker already sees them, and swapping them for the phrase bank would be a worse, flickering answer.
       if (!signal.aborted && SpeakUpError.is(e, route === 'device' ? 'DEVICE_TIMEOUT' : 'CLOUD_TIMEOUT') && streamed.length >= min) {
-        return parseSuggestionList(JSON.stringify(streamed.slice(0, expected)), { min, max: expected });
+        return parseSuggestionList(JSON.stringify(streamed.slice(0, expected)), { min, max: expected, maxChars });
       }
       throw e;
     }
@@ -376,7 +427,7 @@ export class HybridInferenceOrchestrator {
     if (route === 'device' && res.source !== 'device') {
       throw new SpeakUpError('DEVICE_UNAVAILABLE', 'Device route was not served on-device', { route });
     }
-    return parseSuggestionList(res.text, { min, max: expected });
+    return parseSuggestionList(res.text, { min, max: expected, maxChars });
   }
 
   private phrasebank(req: SuggestRequest, n: number): string[] {

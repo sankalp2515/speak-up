@@ -62,3 +62,14 @@ export function isOwnWords(reply: string, ownLines: readonly string[]): boolean 
     return inter / (r.size + l.size - inter) >= 0.6;
   });
 }
+
+/**
+ * Voice check for Prepare's "tighten": a rewrite is kept only when most of its key words come from what the speaker
+ * actually said, so editing improves their answer instead of replacing it. `min` is lower for "add an example".
+ */
+export function keepsVoice(original: string, rewrite: string, min = 0.5): boolean {
+  const mine = new Set(keywords(original));
+  const theirs = keywords(rewrite);
+  if (!theirs.length) return false;
+  return theirs.filter((w) => mine.has(w)).length / theirs.length >= min;
+}

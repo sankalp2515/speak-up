@@ -160,6 +160,8 @@ describe('metrics (content-free, increment-only)', () => {
   it('speaker increments counters; strings, decreases and bad day keys are rejected', async () => {
     await assertSucceeds(setDoc(ref(SPEAKER), { turns: increment(1), shown: increment(4) }, { merge: true }));
     await assertSucceeds(setDoc(ref(SPEAKER), { turns: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(ref(SPEAKER), { prepAnswers: increment(2), prepRecalls: increment(1) }, { merge: true })); // Prepare counts
+    await assertFails(setDoc(ref(SPEAKER), { prepAnswers: 'my interview answer' }, { merge: true }));                   // never text
     await assertFails(setDoc(ref(SPEAKER), { turns: 0 }, { merge: true }));               // decrease
     await assertFails(setDoc(ref(SPEAKER), { note: 'secret' }, { merge: true }));         // unknown field
     await assertFails(setDoc(ref(SPEAKER), { turns: 'many' }, { merge: true }));          // non-int

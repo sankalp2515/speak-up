@@ -218,6 +218,9 @@ export function CaregiverScreen() {
               <div className="stat"><span className="stat__n">{avgDevice ? `${(avgDevice / 1000).toFixed(1)} s` : '–'}</span><span className="muted">average on-device reply</span></div>
             </div>
           )}
+          {!!usage && ((usage.prepAnswers ?? 0) > 0 || (usage.prepRecalls ?? 0) > 0) && (
+            <p className="muted">{svc.displayName} prepared {usage.prepAnswers ?? 0} answers and practised {usage.prepRecalls ?? 0} with less help this week. You never see the answers.</p>
+          )}
         </section>
       </div>
     </div>

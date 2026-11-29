@@ -1,5 +1,7 @@
 # Speak Up Prep: practice in your own words
 
+> **Status (2026-11-30): shipped as "Prepare"**, one nav item next to Talk. Framed as the same promise, not a second product: *Talk helps in the moment, Prepare helps before it, and what you prepare comes back in Talk.* The first scenarios are the speaker's own (clinic visit, family visit); interview and meeting scenarios serve anyone. Code: `packages/core/src/application/prep/`, `apps/web/src/app/features/prepare/`.
+
 Proposal, 2026-11-30. Question asked: many people struggle to communicate (interviews, social situations, team meetings), and AI tutors already exist. Is there something different Speak Up could do with its system design, and how would it fit the product?
 
 **Short answer:** yes. One product in the market rehearses your delivery; another feeds you answers live. Neither builds *your own* answers, keeps them private, or works for people whose speech doesn't fit a "fluency" score. Speak Up's engine already does the hard parts (on-device drafting, "your words" memory, one-tap refine, a coach console, content-free metrics). Prep reuses them for a second audience, with one rule turned around: **in Prep the AI never writes your answer first.**
