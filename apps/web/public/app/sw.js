@@ -5,7 +5,7 @@
  * - Google Fonts: stale-while-revalidate.
  * Conversation content is never cached here: it never leaves the page or IndexedDB.
  */
-const CACHE = 'speakup-app-v1';
+const CACHE = 'speakup-app-v2';
 const SHELL = ['/app/', '/app/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => { if (res.ok) put('/app/', res.clone()); return res; })
-        .catch(() => caches.match('/app/')),
+        .catch(() => caches.match('/app/').then((r) => r || Response.error())),
     );
     return;
   }
@@ -43,12 +43,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Fonts: cache-first with a safe fallback (never resolve with undefined).
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
-      caches.match(req).then((hit) => {
-        const net = fetch(req).then((res) => { if (res.ok || res.type === 'opaque') put(req, res.clone()); return res; }).catch(() => hit);
-        return hit || net;
-      }),
+      caches.match(req).then((hit) => hit || fetch(req)
+        .then((res) => { if (res.ok || res.type === 'opaque') put(req, res.clone()); return res; })
+        .catch(() => Response.error())),
     );
   }
 });

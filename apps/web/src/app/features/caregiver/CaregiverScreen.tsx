@@ -15,7 +15,23 @@ export function CaregiverScreen() {
   const svc = useServices();
   const st = useConversation();
   const toast = useToast();
-  const uid = svc.speakerUid;
+  const [me, setMe] = useState(svc.identity.user());
+  useEffect(() => svc.identity.onChange(setMe), [svc]);
+  // A caregiver session: signed in with Google as someone other than this device's speaker.
+  const caregiverSession = !!me && !me.isAnonymous && me.uid !== svc.speakerUid;
+  const [speakers, setSpeakers] = useState<Array<{ speakerUid: string; speakerDisplayName: string }>>([]);
+  const [target, setTarget] = useState(svc.speakerUid);
+  const [targetProfile, setTargetProfile] = useState<StyleProfile | null>(null);
+  const uid = target;
+  const targetName = uid === svc.speakerUid ? svc.displayName : speakers.find((x) => x.speakerUid === uid)?.speakerDisplayName ?? 'the speaker';
+  useEffect(() => {
+    if (!caregiverSession || !me) return;
+    void svc.members.listSpeakers(me.uid).then((list) => { setSpeakers(list); if (list[0]) setTarget(list[0].speakerUid); }).catch(() => setSpeakers([]));
+  }, [caregiverSession, me, svc]);
+  useEffect(() => {
+    if (uid === svc.speakerUid) { setTargetProfile(null); return; }
+    void svc.profiles.current(uid).then(setTargetProfile).catch(() => setTargetProfile(null));
+  }, [uid, svc]);
 
   const [invite, setInvite] = useState<Invite | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -53,9 +69,11 @@ export function CaregiverScreen() {
     setJoinErr(null);
     setBusy('join');
     try {
-      const cg = await svc.caregiverUid();
-      await svc.invites.redeem(code, cg, joinName.trim() || 'Caregiver');
+      const signedIn = caregiverSession ? me! : await svc.identity.signInWithGoogle();
+      const joined = await svc.invites.redeem(code, signedIn.uid, joinName.trim() || signedIn.displayName || 'Caregiver');
       setCode(''); setInvite(null); reloadMembers();
+      const list = await svc.members.listSpeakers(signedIn.uid).catch(() => []);
+      setSpeakers(list); setTarget(joined.speakerUid);
       toast(`${joinName || 'Caregiver'} joined ${svc.displayName}’s circle`);
     } catch (x) { setJoinErr(errorText(x)); } finally { setBusy(null); }
   };
@@ -68,17 +86,19 @@ export function CaregiverScreen() {
   const save = () => run('save', async () => {
     if (!draft) return;
     const cg = await svc.caregiverUid();
-    await svc.profiles.save(uid, draft, st.profile.version ?? 0, cg);
+    await svc.profiles.save(uid, draft, shownProfile?.version ?? 0, cg);
+    if (uid !== svc.speakerUid) setTargetProfile(await svc.profiles.current(uid));
     setDraft(null);
     toast('Profile saved. Talk uses it right away, offline too.');
   });
   const buildPack = () => run('pack', async () => {
     const cg = await svc.caregiverUid();
-    setPack(await svc.phrases.buildTopicPack(uid, packTitle, packContext, st.profile, cg, 10));
+    setPack(await svc.phrases.buildTopicPack(uid, packTitle, packContext, shownProfile ?? st.profile, cg, 10));
     toast('Phrase pack saved to Sam’s phrases');
   });
 
-  const profile = st.profile.version ? st.profile : null;
+  const shownProfile = uid === svc.speakerUid ? st.profile : targetProfile;
+  const profile = shownProfile?.version ? shownProfile : null;
   const turns = usage?.turns ?? 0;
   const deviceShare = usage && (usage.deviceCount ?? 0) + (usage.cloudCount ?? 0) + (usage.phrasebankCount ?? 0) + (usage.cacheCount ?? 0) > 0
     ? Math.round(((usage.deviceCount ?? 0) + (usage.cacheCount ?? 0)) / ((usage.deviceCount ?? 0) + (usage.cloudCount ?? 0) + (usage.phrasebankCount ?? 0) + (usage.cacheCount ?? 0)) * 100) : null;
@@ -111,7 +131,15 @@ export function CaregiverScreen() {
         </section>
 
         <section className="card card--surface" aria-labelledby="join-h">
-          <div><h2 id="join-h">Join as a caregiver</h2><p className="muted">Enter the code the speaker shows you{svc.mode === 'firebase' ? '; you’ll sign in with Google' : ''}.</p></div>
+          <div><h2 id="join-h">Join as a caregiver</h2><p className="muted">On your own phone or laptop (or a private window): sign in with Google, then enter the code the speaker shows you.</p></div>
+          {caregiverSession ? (
+            <p className="banner"><Icon name="check" />Signed in as <strong>&nbsp;{me?.displayName || me?.email || 'caregiver'}</strong>{me?.email ? <span className="muted">&nbsp;· {me.email}</span> : null}</p>
+          ) : (
+            <button type="button" className="btn btn--secondary google-btn" onClick={() => void run('join', async () => { await svc.identity.signInWithGoogle(); })} aria-busy={busy === 'join'}>
+              <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              Sign in with Google
+            </button>
+          )}
           <form onSubmit={join} className="page-stack" noValidate>
             <div className="field"><label htmlFor="cg-name">Your name</label><input id="cg-name" className="input" value={joinName} onChange={(e) => setJoinName(e.target.value)} maxLength={60} autoComplete="name" /></div>
             <div className="field">
@@ -124,9 +152,19 @@ export function CaregiverScreen() {
         </section>
       </div>
 
+      {caregiverSession && speakers.length > 0 && (
+        <div className="banner" role="region" aria-label="Speaker you are helping">
+          <Icon name="care" />
+          <label htmlFor="who" style={{ fontWeight: 500 }}>Helping</label>
+          <select id="who" className="select" style={{ width: 'auto' }} value={uid} onChange={(e) => setTarget(e.target.value)}>
+            {speakers.map((x) => <option key={x.speakerUid} value={x.speakerUid}>{x.speakerDisplayName}</option>)}
+          </select>
+        </div>
+      )}
+
       <section className="card" aria-labelledby="prof-h">
         <div className="card__head">
-          <div><h2 id="prof-h">Teach Speak Up how {svc.displayName} talks</h2><p className="muted">Write a few lines once. {svc.mode === 'firebase' ? 'Cloud Gemini' : 'The demo extractor'} turns them into a short profile that the laptop uses offline.</p></div>
+          <div><h2 id="prof-h">Teach Speak Up how {targetName} talks</h2><p className="muted">Write a few lines once. {svc.mode === 'firebase' ? 'Cloud Gemini' : 'The demo extractor'} turns them into a short profile that the laptop uses offline.</p></div>
           {profile && <span className="badge">Version {profile.version}</span>}
         </div>
         {!draft ? (

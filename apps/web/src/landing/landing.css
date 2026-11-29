@@ -300,3 +300,23 @@ sup a { display: inline-block; padding: 14px 8px; margin: -14px -4px; }
 .demo__ask { flex-wrap: wrap; }
 .demo__label { flex-basis: 100%; margin-bottom: 0; }
 .demo__ask input { flex: 1 1 0; }
+
+/* ---------- Responsive fixes (tablet and phone) ---------- */
+@media (max-width: 1023px) {
+  /* Sections size to their content instead of a full screen each (no empty bands on tall tablets). */
+  main > section.section, main > section.hero { min-height: 0 !important; height: auto !important; }
+  main > section.section { padding-top: 72px; padding-bottom: 72px; }
+  /* Hero: photograph, then the playable card, both in flow. */
+  .hero--split .hero__media { flex: none !important; height: auto !important; min-height: 0 !important; background: transparent; overflow: visible; border-radius: 0; }
+  .hero__media > img { display: block; position: relative; inset: auto; width: 100%; height: clamp(180px, 38vw, 340px) !important; border-radius: 20px; object-position: 50% 30%; }
+  .demo { position: relative; inset: auto; width: auto; margin: 16px 0 0; }
+  /* Race lanes and charts stack cleanly. */
+  .race__lane { min-height: 0; }
+  .speeds__row { grid-template-columns: minmax(0, 1fr) !important; gap: 6px; }
+  .speeds__bar { max-width: 100%; }
+  .privacy__diagram, .care__media { margin-top: 32px; }
+}
+@media (max-width: 639px) {
+  .hero__media > img { height: 168px !important; }
+  main > section.section { padding-top: 56px; padding-bottom: 56px; }
+}

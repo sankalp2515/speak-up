@@ -11,9 +11,10 @@ export interface AuthUser {
   uid: string;
   isAnonymous: boolean;
   displayName: string;
+  email: string;
 }
 
-const toUser = (u: User): AuthUser => ({ uid: u.uid, isAnonymous: u.isAnonymous, displayName: u.displayName ?? '' });
+const toUser = (u: User): AuthUser => ({ uid: u.uid, isAnonymous: u.isAnonymous, displayName: u.displayName ?? '', email: u.email ?? '' });
 
 export class AuthService {
   constructor(private readonly auth: Auth) {}

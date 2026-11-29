@@ -22,9 +22,21 @@ import {
 
 export type BackendMode = 'firebase' | 'demo';
 
+export interface AccountUser { uid: string; isAnonymous: boolean; displayName: string; email: string }
+export interface AccountPort {
+  user(): AccountUser | null;
+  onChange(cb: (u: AccountUser | null) => void): Unsubscribe;
+  /** Caregiver sign-in (their own device or a private window): replaces this browser's session. */
+  signInWithGoogle(): Promise<AccountUser>;
+  /** Speaker: keep the same account and data, add a Google identity for other devices. */
+  linkGoogle(): Promise<AccountUser>;
+}
+
 export interface AppServices {
   mode: BackendMode;
   speakerUid: string;
+  /** Who is signed in on this browser right now (the speaker, or a caregiver after Google sign-in). */
+  identity: AccountPort;
   /** Identity used for caregiver actions on this device (Google account in firebase mode). */
   caregiverUid: () => Promise<string>;
   displayName: string;
@@ -78,7 +90,13 @@ async function createFirebaseServices(defaultName: string): Promise<AppServices>
   return {
     mode: 'firebase',
     speakerUid: uid,
-    caregiverUid: async () => (await app.auth.signInWithGoogle()).uid,
+    identity: {
+      user: () => app.auth.current(),
+      onChange: (cb) => app.auth.onChange(cb),
+      signInWithGoogle: () => app.auth.signInWithGoogle(),
+      linkGoogle: () => app.auth.upgradeAnonymousToGoogle(),
+    },
+    caregiverUid: async () => app.auth.current()?.uid ?? uid,
     displayName: defaultName,
     conversation: app.conversation,
     phrases: app.phrases,
@@ -142,14 +160,23 @@ async function createDemoServices(defaultName: string): Promise<AppServices> {
   ];
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void metrics.flush(); });
 
+  let demoUser: { uid: string; isAnonymous: boolean; displayName: string; email: string } = { uid, isAnonymous: true, displayName, email: '' };
+  const demoListeners = new Set<(u: typeof demoUser | null) => void>();
+  const demoCaregiver = async () => {
+    let cg = await store.get<string>('kv', 'deviceCaregiverUid');
+    if (!cg) { cg = `local-cg-${ids.id()}`; await store.set('kv', 'deviceCaregiverUid', cg); }
+    return cg;
+  };
   return {
     mode: 'demo',
     speakerUid: uid,
-    caregiverUid: async () => {
-      let cg = await store.get<string>('kv', 'deviceCaregiverUid');
-      if (!cg) { cg = `local-cg-${ids.id()}`; await store.set('kv', 'deviceCaregiverUid', cg); }
-      return cg;
+    identity: {
+      user: () => demoUser,
+      onChange: (cb) => { demoListeners.add(cb); return () => demoListeners.delete(cb); },
+      signInWithGoogle: async () => { demoUser = { uid: await demoCaregiver(), isAnonymous: false, displayName: 'Caregiver (demo)', email: '' }; demoListeners.forEach((l) => l(demoUser)); return demoUser; },
+      linkGoogle: async () => { demoUser = { ...demoUser, isAnonymous: false, email: '' }; demoListeners.forEach((l) => l(demoUser)); return demoUser; },
     },
+    caregiverUid: async () => demoUser.uid,
     displayName,
     conversation,
     phrases,
