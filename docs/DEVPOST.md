@@ -25,7 +25,9 @@ Most people with ALS lose the ability to speak, but not the ability to think or 
 - **Caregivers** join with a one-time code, write a few lines about the speaker, and cloud Gemini turns them into a short style profile that the laptop then uses offline. Their console shows **"Sam is answering…"** so nobody talks over him, and Help alerts with sound and a notification.
 - **Care assistant (agent):** Gemini with function calling prepares a clinic visit (a phrase pack in Sam's voice, questions worth asking) or explains the week. Its tools read only the profile, the phrases and content-free counters, run in the browser, and every call is shown; the pack is saved only when the caregiver presses Save.
 - **Private by design:** conversations never leave the device. A local log marks every line as chosen, edited, typed or phrase. Speakers can export or erase everything.
-- **Accessible:** large targets, keyboard shortcuts, a one-switch scanning mode, and **dwell selection** (rest the pointer to choose), which works with eye trackers and head mice.
+- **Accessible:** large targets, keyboard shortcuts, a one-switch scanning mode, **dwell selection** (works with eye trackers and head mice) and a **webcam head pointer** for people with no hand movement and no eye tracker (MediaPipe on device; the camera image never leaves the laptop).
+- **Partner view:** the line Sam just said in very large type, flipped to face someone across the table or on a second screen, for noisy rooms and hearing loss. Same device only.
+- **Fatigue-aware:** when choosing replies takes much longer than Sam's usual pace, Speak Up offers Low energy; it never switches on its own.
 - **Speed trial:** five everyday questions, timed against typing the same words at ALS typing speed.
 
 ## How we built it
@@ -60,7 +62,7 @@ Hybrid inference is the product, not a feature. We route each task by how often 
 Hybrid is a product decision before it is a technical one: privacy and cost decide the route, and the user should always see which route answered.
 
 ## What's next for Speak Up
-Testing with ALS families and speech therapists; Android and iOS clients sharing the same Firestore; webcam head pointer on device; personal voice (installed neural voices today, a voice clone with an offline fallback next); a clinic dashboard for speech therapists. The same loop helps anyone who can still read and choose but has lost their voice: motor neurone disease, laryngectomy, stroke.
+Testing with ALS families and speech therapists; Android and iOS clients sharing the same Firestore; personal voice (installed neural voices today, a voice clone with an offline fallback next); a clinic dashboard for speech therapists. The same loop helps anyone who can still read and choose but has lost their voice: motor neurone disease, laryngectomy, stroke.
 
 ## Screenshots to upload (in this order)
 1. Landing hero with the playable card (`apps/web/public/share.jpg`)

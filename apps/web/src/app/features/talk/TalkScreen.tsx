@@ -9,6 +9,7 @@ import { SAMPLE_PHRASES, SAMPLE_PROFILE, SAMPLE_QUESTIONS } from './sample';
 import { useConversation, useServices } from '../../services';
 import { Icon, SourceBadge, errorText, useToast } from '../../ui/ui';
 import { usePresence } from './usePresence';
+import { ShowToThem, openPartnerWindow } from '../partner/PartnerScreen';
 import { useScanning } from './useScanning';
 import './talk.css';
 
@@ -26,6 +27,7 @@ export function TalkScreen() {
   const [flash, setFlash] = useState(0);
   const [spoken, setSpoken] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
+  const [showing, setShowing] = useState(false);
   const toast = useToast();
   const hasProfile = (st.profile.version ?? 0) > 0;
 
@@ -107,6 +109,7 @@ export function TalkScreen() {
 
   return (
     <div className={`talk${switchMode ? ' talk--switch' : ''}`} ref={rootRef} data-scan-index={scanIndex}>
+      {showing && st.lastSpoken && <ShowToThem text={st.lastSpoken.text} name={svc.displayName} onClose={() => setShowing(false)} />}
       {(st.deviceAvailability === 'downloadable' || st.modelDownloadProgress != null) && (
         <div className="banner talk__setup" role="status">
           <Icon name="spark" />
@@ -176,6 +179,15 @@ export function TalkScreen() {
             {!thinking && <SourceBadge source={st.suggestionSource} latencyMs={st.suggestionLatencyMs} demo={svc.mode === 'demo'} />}
           </div>
         </div>
+        {st.fatigueHint && !st.brief && (
+          <div className="banner talk__fatigue" role="status">
+            <span>Replies are taking longer than usual. Fewer, shorter ones?</span>
+            <div className="row">
+              <button type="button" className="btn btn--primary" data-scan onClick={() => c.setBrief(true)}>Low energy</button>
+              <button type="button" className="btn btn--secondary" data-scan onClick={() => c.dismissFatigueHint()}>Not now</button>
+            </div>
+          </div>
+        )}
         <div className="intents" role="group" aria-label="What do you mean? The replies follow">
           <span className="intents__label muted">I mean</span>
           {INTENTS.map(([id, label]) => (
@@ -240,6 +252,8 @@ export function TalkScreen() {
           {speaking
             ? <button className="btn btn--secondary btn--lg" data-scan onClick={() => c.stopSpeaking()}><Icon name="stop" />Stop speaking</button>
             : <button className="btn btn--primary btn--lg talk__speak" data-scan data-spoken={spoken ? '' : undefined} onClick={() => { if (!st.draft.trim()) { draftRef.current?.focus(); return; } void c.speak().then(() => { setSpoken(true); setTimeout(() => setSpoken(false), 1200); }); }}><Icon name={spoken ? 'check' : 'speak'} />{spoken ? 'Spoken' : 'Speak'}</button>}
+          {st.lastSpoken && <button type="button" className="btn btn--secondary" data-scan onClick={() => setShowing(true)} title="Show the last line in large type, for noisy rooms or hearing loss">Show to them</button>}
+          <button type="button" className="linkish talk__partner-link" onClick={openPartnerWindow} title="A second window for an external screen or TV; same device only">Partner screen</button>
           <span className="muted mono talk__hint">Ctrl + Enter</span>
         </div>
       </section>

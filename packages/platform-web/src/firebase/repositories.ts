@@ -321,12 +321,17 @@ export class FirestoreAccountDataRepository implements AccountDataRepository {
  * Help alerts and "is answering" presence (users/{uid}/alerts, users/{uid}/presence/current).
  * Rules allow only {kind, at} and {composing, at} with server timestamps: no field can carry text.
  */
+/** Help alerts are removed by a Firestore TTL policy on `expireAt` (see docs/OPERATIONS.md). */
+const ALERT_TTL_MS = 30 * 86_400_000;
+
 export class FirestoreCareSignalsRepository implements CareSignalsRepository {
   constructor(private readonly db: Firestore) {}
 
   async raiseAlert(speakerUid: string, kind: CareAlert['kind']): Promise<void> {
     try {
-      await setDoc(doc(collection(this.db, 'users', speakerUid, 'alerts')), { kind, at: serverTimestamp() });
+      await setDoc(doc(collection(this.db, 'users', speakerUid, 'alerts')), {
+        kind, at: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + ALERT_TTL_MS),
+      });
     } catch (e) {
       throw mapFirestoreError(e);
     }

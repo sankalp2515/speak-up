@@ -1,0 +1,12 @@
+.partner { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; background: var(--ink); color: var(--bg); }
+.partner--overlay { position: fixed; inset: 0; z-index: 100; cursor: pointer; }
+.partner__stage { display: grid; align-content: center; gap: 24px; padding: 6vw; transition: transform 360ms var(--ease-in-out); }
+.partner__stage.is-flipped { transform: rotate(180deg); }
+.partner__status { margin: 0; font-size: clamp(16px, 2vw, 22px); color: color-mix(in srgb, var(--bg) 65%, transparent); }
+.partner__line { margin: 0; font-size: clamp(40px, 8vw, 120px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 500; text-wrap: balance; animation: partner-in 220ms var(--ease-out) both; }
+@keyframes partner-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.partner__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 6vw 24px; cursor: default; }
+.partner .chip-btn { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 35%, transparent); }
+.partner .chip-btn[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+.partner .muted { color: color-mix(in srgb, var(--bg) 55%, transparent); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .partner__stage { transition: none; } .partner__line { animation: none; } }

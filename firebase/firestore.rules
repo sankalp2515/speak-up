@@ -135,8 +135,11 @@ service cloud.firestore {
       // ---------- help alerts (safety; content-free: a kind and a server time, nothing else) ----------
       match /alerts/{alertId} {
         allow read: if canManage(uid);
-        allow create: if isSelf(uid) && data().keys().hasOnly(['kind', 'at']) &&
-          data().kind in ['help'] && serverNow(data().at);
+        // expireAt drives a Firestore TTL policy: alerts are deleted automatically after ~30 days.
+        allow create: if isSelf(uid) && data().keys().hasOnly(['kind', 'at', 'expireAt']) &&
+          data().kind in ['help'] && serverNow(data().at) &&
+          data().expireAt is timestamp && data().expireAt > request.time &&
+          data().expireAt <= request.time + duration.value(31, 'd');
         allow delete: if isSelf(uid);
         allow update: if false;
       }

@@ -163,3 +163,6 @@ p { margin: 0; }
 [data-dwell] [data-dwelling]::before { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 3px solid var(--accent); clip-path: inset(0 100% 0 0); animation: dwell-fill var(--dwell-ms, 1200ms) linear forwards; pointer-events: none; }
 @keyframes dwell-fill { to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { [data-dwell] [data-dwelling]::before { animation: none; clip-path: none; opacity: .6; } }
+
+/* Head pointer cursor: compositor-only movement (transform), always on top, never intercepts clicks. */
+.head-cursor { position: fixed; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent); pointer-events: none; z-index: 1000; will-change: transform; box-shadow: 0 0 0 2px #fff; }

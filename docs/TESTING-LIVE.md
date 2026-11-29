@@ -36,3 +36,5 @@ These need things only you have: Gemini Nano on your Chrome, a microphone, and y
    **Push with the console closed:** the caregiver signs in with Google, joins the circle, presses **Alert this device**, then closes the tab. Press Help on the speaker's laptop: a notification "Sam asked for help" appears within a few seconds; clicking it opens the console. Presses within 30 s send one push.
 5. **Care assistant:** Caregivers → Care assistant → **Ask** → tool calls appear, then a staged phrase pack with **Save**.
 6. **Dwell:** Settings → How you control it → **Dwell** → rest the mouse on any button for the dwell time.
+7. **Head pointer:** Settings → **Head (webcam)** → allow the camera → move your head; rest on a button to choose it; **Recenter** in the top bar.
+8. **Partner view:** speak a line → **Show to them** (Flip turns it around), or **Partner screen** opens a second window that updates as you speak.

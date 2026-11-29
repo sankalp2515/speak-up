@@ -21,6 +21,7 @@ import { Store } from '../store.js';
 import { PauseDetector } from './pauseDetector.js';
 import { deriveLearnedPhrases } from '../phrases/learnedPhrases.js';
 import { retrieveOwnLines } from '../memory/ownWords.js';
+import { FatigueTracker } from './fatigue.js';
 
 /** Conversation memory is forgotten after this much silence (a new conversation has started). */
 export const HISTORY_IDLE_MS = 10 * 60_000;
@@ -58,6 +59,10 @@ export interface ConversationState {
   refining: RefineMode | null;
   alternatives: string[];
   alternativesSource: InferenceSource | null;
+  /** The last line spoken aloud (for the large-type partner view on this device). */
+  lastSpoken: { text: string; at: number } | null;
+  /** Replies are taking much longer than usual: offer Low energy (never switched on automatically). */
+  fatigueHint: boolean;
   error: { code: string; message: string } | null;
   settings: Settings;
   profile: StyleProfile;
@@ -79,7 +84,7 @@ const INITIAL: ConversationState = {
   status: 'idle', listening: false, speechMode: 'unknown', partnerTurn: '', partnerTurnFinal: false, initials: '',
   suggestions: [], suggestionSource: null, suggestionLatencyMs: null, draft: '', draftOrigin: 'typed', draftSource: null,
   deviceAvailability: 'unknown', deviceReady: false, modelDownloadProgress: null, error: null,
-  intent: null, partner: null, history: [], brief: false, refining: null, alternatives: [], alternativesSource: null,
+  intent: null, partner: null, history: [], brief: false, refining: null, alternatives: [], alternativesSource: null, lastSpoken: null, fatigueHint: false,
   settings: { ...DEFAULT_SETTINGS }, profile: { ...EMPTY_PROFILE }, phrases: [],
 };
 
@@ -91,6 +96,10 @@ export class ConversationController {
   private learned: Phrase[] = [];
   /** Local authorship log snapshot for "your words" retrieval (on device only). */
   private logSnapshot: Utterance[] = [];
+  private readonly fatigue = new FatigueTracker();
+  /** When the current replies appeared (for pace). */
+  private shownAt: number | null = null;
+  private fatigueDismissedAt = 0;
   private turnCounted = '';
   private initialsTimer: unknown;
 
@@ -155,8 +164,16 @@ export class ConversationController {
 
   /** Low-energy mode: fewer, shorter replies (fatigue-aware pacing). */
   setBrief(brief: boolean): void {
-    this.store.set({ brief });
+    this.store.set({ brief, fatigueHint: false });
+    if (!brief) this.fatigue.reset();
     this.redraft('context');
+  }
+
+  /** "Not now" on the Low energy suggestion: ask again no sooner than in 30 minutes. */
+  dismissFatigueHint(): void {
+    this.fatigueDismissedAt = this.d.clock.now();
+    this.fatigue.reset();
+    this.store.set({ fatigueHint: false });
   }
 
   /** Forget this conversation (memory only; nothing was stored). */
@@ -342,6 +359,7 @@ export class ConversationController {
           suggestionSource: route,
         }),
       });
+      this.shownAt = this.d.clock.now();
       this.store.set({
         suggestions: result.suggestions,
         suggestionSource: result.source,
@@ -367,7 +385,7 @@ export class ConversationController {
 
   private async say(text: string, origin: UtteranceOrigin, source: InferenceSource | null): Promise<void> {
     const st = this.store.getSnapshot();
-    this.store.set({ status: 'speaking' });
+    this.store.set({ status: 'speaking', lastSpoken: { text, at: this.d.clock.now() } });
     try {
       await this.d.speechOut.speak(text, { voiceURI: st.settings.voiceURI || undefined, rate: st.settings.rate });
     } catch (e) {
@@ -381,6 +399,14 @@ export class ConversationController {
       partnerTurn: st.partnerTurn || undefined,
     }).catch(() => undefined);
     this.remember('me', text);
+    if ((origin === 'suggested' || origin === 'edited') && this.shownAt !== null) {
+      this.fatigue.record(this.d.clock.now() - this.shownAt);
+      this.shownAt = null;
+      const s = this.store.getSnapshot();
+      if (!s.brief && !s.fatigueHint && this.d.clock.now() - this.fatigueDismissedAt > 30 * 60_000 && this.fatigue.tired()) {
+        this.store.set({ fatigueHint: true });
+      }
+    }
     const k = normalize(text);
     this.usage.set(k, (this.usage.get(k) ?? 0) + 1);
     void this.refreshLearned();

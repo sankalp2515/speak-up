@@ -24,3 +24,4 @@ apps/web/shots/
 .firebase/
 apps/web/.taste-skill/tiles/
 functions/lib/
+apps/web/public/app/mediapipe/

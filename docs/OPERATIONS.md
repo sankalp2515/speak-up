@@ -3,6 +3,8 @@
 ## Cloud Functions (Help push)
 - `functions/` (Node 22, 2nd gen): `onHelpAlert` on `users/{uid}/alerts/{alertId}` create → FCM multicast to `caregivers/{member}/devices/*`. Deploy: `npx firebase deploy --only functions --project speakup-als`. Logs: `npx firebase functions:log --only onHelpAlert`.
 - First deploy needed IAM bindings for the Pub/Sub and compute service agents (tokenCreator, run.invoker, eventarc.eventReceiver) and a few minutes for the Eventarc agent to propagate.
+- Help alerts carry `expireAt`; a Firestore TTL policy on collection group `alerts` deletes them after ~30 days.
+- Head pointer: `apps/web/scripts/copy-mediapipe.mjs` copies the MediaPipe WASM runtime into `public/app/mediapipe/` on every build; the face model loads from storage.googleapis.com only when Head mode is on (CSP: `'wasm-unsafe-eval'`, Permissions-Policy `camera=(self)`).
 - Web push uses the Firebase SDK's default VAPID key; set `VITE_FCM_VAPID_KEY` to use the project's own key pair (Console → Project settings → Cloud Messaging).
 
 ## 1. Prerequisites

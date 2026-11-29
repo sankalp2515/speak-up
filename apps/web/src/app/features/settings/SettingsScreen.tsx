@@ -85,8 +85,16 @@ export function SettingsScreen() {
         <div className="segmented" role="group" aria-label="Access method">
           <button type="button" aria-pressed={s.accessMethod === 'pointer'} onClick={() => save({ accessMethod: 'pointer' })}>Touch, mouse or eyes</button>
           <button type="button" aria-pressed={s.accessMethod === 'dwell'} onClick={() => save({ accessMethod: 'dwell' })}>Dwell (eye gaze, head mouse)</button>
+          <button type="button" aria-pressed={s.accessMethod === 'head'} onClick={() => save({ accessMethod: 'head' })}>Head (webcam)</button>
           <button type="button" aria-pressed={s.accessMethod === 'switch'} onClick={() => save({ accessMethod: 'switch' })}>One switch</button>
         </div>
+        {s.accessMethod === 'head' && (
+          <div className="field">
+            <label htmlFor="dwell-h">Dwell time: {(s.scanIntervalMs / 1000).toFixed(1)} s</label>
+            <input id="dwell-h" type="range" min={500} max={3000} step={100} value={Math.min(3000, s.scanIntervalMs)} onChange={(e) => save({ scanIntervalMs: Number(e.target.value) })} />
+            <span className="field__hint">Move your head to move the pointer; rest on a button to choose it. The camera is processed in this browser and never leaves the laptop. Press Recenter (top bar) while looking at the middle of the screen.</span>
+          </div>
+        )}
         {s.accessMethod === 'dwell' && (
           <div className="field">
             <label htmlFor="dwell">Dwell time: {(s.scanIntervalMs / 1000).toFixed(1)} s</label>

@@ -27,6 +27,8 @@ export { InviteService, INVITE_TTL_MS } from './application/invites/inviteServic
 export { UtteranceLog, MAX_UTTERANCES } from './application/log/utteranceLog.js';
 export { MetricsAggregator } from './application/metrics/metricsAggregator.js';
 export { PauseDetector } from './application/conversation/pauseDetector.js';
+export { FatigueTracker, DEFAULT_FATIGUE } from './application/conversation/fatigue.js';
+export type { FatigueOptions } from './application/conversation/fatigue.js';
 export { ConversationController, HISTORY_IDLE_MS } from './application/conversation/conversationController.js';
 export type { ConversationState, ConversationStatus, ConversationDeps } from './application/conversation/conversationController.js';
 export { runCaregiverAgent, caregiverTools, summarizeUsage, AGENT_SYSTEM } from './application/agent/caregiverAgent.js';

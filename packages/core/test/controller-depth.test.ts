@@ -60,6 +60,7 @@ describe('ConversationController depth', () => {
     t.c.selectSuggestion(0);
     await t.c.speak();
     expect(snap(t.c).intent).toBeNull();
+    expect(snap(t.c).lastSpoken?.text).toBe(t.spoken.at(-1));
   });
 
   it('keeps the conversation in memory (partner and me), forgets it after silence or on New conversation', async () => {

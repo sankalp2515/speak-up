@@ -12,6 +12,8 @@ import { DataScreen } from './features/data/DataScreen';
 import { TrialScreen } from './features/trial/TrialScreen';
 import { HelpButton } from './features/help/HelpButton';
 import { useDwell } from './features/access/useDwell';
+import { useHeadPointer } from './features/access/useHeadPointer';
+import { PartnerScreen, usePartnerBridge } from './features/partner/PartnerScreen';
 
 const CaregiverScreen = lazy(() => import('./features/caregiver/CaregiverScreen').then((m) => ({ default: m.CaregiverScreen })));
 
@@ -33,12 +35,15 @@ export function App() {
   const st = useConversation();
   const headRef = useRef<HTMLHeadingElement>(null);
   const current = NAV.find((n) => n.to === route) ?? NAV[0]!;
-  useDwell(st.settings.accessMethod === 'dwell', st.settings.scanIntervalMs);
+  const head = useHeadPointer(st.settings.accessMethod === 'head' && route !== '/partner');
+  useDwell(st.settings.accessMethod === 'dwell' || st.settings.accessMethod === 'head', st.settings.scanIntervalMs);
+  usePartnerBridge(st.lastSpoken, st.status === 'thinking' || st.draft.trim().length > 0, svc.displayName, route !== '/partner');
 
-  useEffect(() => { if (!onboarded() && route !== '/welcome') navigate('/welcome'); }, [route]);
+  useEffect(() => { if (!onboarded() && route !== '/welcome' && route !== '/partner') navigate('/welcome'); }, [route]);
   useEffect(() => { headRef.current?.focus({ preventScroll: true }); document.title = `${current.title} · Speak Up`; }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (route === '/welcome') return <Onboarding />;
+  if (route === '/partner') return <PartnerScreen name={svc.displayName} />;
 
   const device = st.modelDownloadProgress != null ? { cls: 'badge', text: `Preparing AI ${Math.round(st.modelDownloadProgress * 100)}%` }
     : st.deviceAvailability === 'available' && !st.deviceReady ? { cls: 'badge', text: 'Loading Gemini Nano…' }
@@ -67,6 +72,12 @@ export function App() {
             {svc.mode === 'demo' && <span className="badge badge--demo" title="No Firebase project connected: data stays in this browser; replies are recorded on-device runs or your phrases">Demo</span>}
             <span className={device.cls}>{device.text}</span>
             {!navigator.onLine && <span className="badge">Offline</span>}
+            {head.status !== 'off' && (
+              <span className={`badge${head.status === 'on' ? ' badge--device' : head.status === 'starting' ? '' : ' badge--warn'}`} title="Head pointer: camera processed on this device only, never sent or stored">
+                {head.status === 'on' ? 'Head pointer on' : head.status === 'starting' ? 'Starting camera…' : head.status === 'no-camera' ? 'No camera access' : 'Head pointer failed'}
+              </span>
+            )}
+            {head.status === 'on' && <button type="button" className="chip-btn" onClick={head.recenter} title="Look at the middle of the screen, then press">Recenter</button>}
             <HelpButton />
           </div>
         </header>
