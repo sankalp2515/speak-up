@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { INVITE_ALPHABET, LOCAL_STORES, UtteranceLog, isValidInviteCode } from '@speakup/core';
 import { CryptoIds, IndexedDbStore, RingTelemetry, createLocalStore } from '../src/index.js';
 import { STORES } from '../src/storage/indexedDbStore.js';
@@ -63,5 +63,29 @@ describe('RingTelemetry', () => {
     expect(s.n).toBe(50);
     expect(s.p50).toBe(760);
     expect(s.p95).toBe(980);
+  });
+});
+
+describe('WebSpeechOutput watchdog', () => {
+  it('never leaves the speaker stuck when the browser drops the end event', async () => {
+    const { WebSpeechOutput } = await import('../src/speech/webSpeech.js');
+    vi.useFakeTimers();
+    const g = globalThis as Record<string, unknown>;
+    const prev = { synth: g.speechSynthesis, utt: g.SpeechSynthesisUtterance };
+    g.SpeechSynthesisUtterance = class { voice = null; rate = 1; onend: (() => void) | null = null; onerror = null; constructor(public text: string) {} };
+    g.speechSynthesis = { cancel: () => undefined, getVoices: () => [], speak: () => undefined }; // never fires onend
+    try {
+      let done = false;
+      const p = new WebSpeechOutput().speak('Only if they have hot coffee.', {}).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(done).toBe(false); // still within the expected speaking time
+      await vi.advanceTimersByTimeAsync(5000);
+      await p;
+      expect(done).toBe(true);
+    } finally {
+      g.speechSynthesis = prev.synth;
+      g.SpeechSynthesisUtterance = prev.utt;
+      vi.useRealTimers();
+    }
   });
 });

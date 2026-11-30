@@ -11,7 +11,7 @@
  */
 import { SpeakUpError } from '../../domain/errors.js';
 import { PREP_SCENARIOS } from '../../domain/defaults.js';
-import { keywords, normalize } from '../../domain/text.js';
+import { keyStems, normalize } from '../../domain/text.js';
 import type { InferenceSource, PrepScenario, RefineMode, Settings, StoryLine, StyleProfile } from '../../domain/types.js';
 import type { Clock, IdGenerator } from '../../ports/index.js';
 import type { HybridInferenceOrchestrator } from '../inference/orchestrator.js';
@@ -74,9 +74,9 @@ const INITIAL: PrepState = {
 export function feedbackFor(answer: string, message: string, target: [number, number]): AnswerFeedback {
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const length = words < target[0] ? 'short' : words > target[1] ? 'long' : 'good';
-  const point = [...new Set(keywords(message))];
+  const point = [...new Set(keyStems(message))];
   if (!point.length) return { words, length, landed: null };
-  const said = new Set(keywords(answer));
+  const said = new Set(keyStems(answer));
   return { words, length, landed: point.filter((w) => said.has(w)).length / point.length >= 0.5 };
 }
 

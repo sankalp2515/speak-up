@@ -66,6 +66,8 @@ describe('voice-preserving edits and fluency-neutral feedback', () => {
 
   it('feedback is about length and the point, never about disfluency', () => {
     expect(feedbackFor('um, I, I want the, the feeding tube talk today', 'feeding tube', [5, 40])).toEqual({ words: 10, length: 'good', landed: true });
+    expect(feedbackFor('I rebuilt the timetable and kept everyone calm.', 'I fix problems calmly', [5, 40]).landed).toBe(false); // 1 of 3 ideas
+    expect(feedbackFor('I fixed the problem and stayed calm.', 'I fix problems calmly', [5, 40]).landed).toBe(true); // word forms match
     expect(feedbackFor('Fine.', '', [5, 40])).toEqual({ words: 1, length: 'short', landed: null });
     expect(feedbackFor('word '.repeat(50), 'tube', [5, 40])).toMatchObject({ length: 'long', landed: false });
   });

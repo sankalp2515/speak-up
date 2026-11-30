@@ -1,4 +1,4 @@
-.help-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 11px; border-radius: var(--r-pill); border: 0; background: var(--action, #E04A1F); color: #fff; font: 600 14px/1 inherit; cursor: pointer; transition: transform var(--t-press) var(--ease-out), background-color var(--t) var(--ease); }
+.help-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 11px; border-radius: var(--r-pill); border: 0; background: #B8350F; color: #fff; font: 600 14px/1 inherit; cursor: pointer; transition: transform var(--t-press) var(--ease-out), background-color var(--t) var(--ease); }
 .help-btn:active { transform: scale(0.96); }
 .help-btn[data-sent] { background: var(--ok); }
 .help-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

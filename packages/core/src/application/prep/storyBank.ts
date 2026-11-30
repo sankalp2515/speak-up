@@ -4,7 +4,7 @@
  * speech therapists use: 3 = full answer shown, 2 = first words, 1 = the point only, 0 = no help. A successful
  * recall lowers the level and spaces the next review; a miss raises it again. Help fades as the skill grows.
  */
-import { keywords, normalize } from '../../domain/text.js';
+import { keyStems, keywords, normalize } from '../../domain/text.js';
 import type { StoryLine } from '../../domain/types.js';
 import type { LocalStore } from '../../ports/index.js';
 
@@ -34,9 +34,9 @@ export function cueFor(line: Pick<StoryLine, 'answer' | 'message' | 'cue'>): str
 
 /** A recall counts when most of the original answer's key words come back (wording may differ). */
 export function recalled(original: string, attempt: string): boolean {
-  const want = [...new Set(keywords(original))];
+  const want = [...new Set(keyStems(original))];
   if (!want.length) return normalize(attempt).length > 0;
-  const got = new Set(keywords(attempt));
+  const got = new Set(keyStems(attempt));
   const hit = want.filter((w) => got.has(w)).length;
   return hit / want.length >= 0.5;
 }

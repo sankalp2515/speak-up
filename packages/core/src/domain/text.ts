@@ -70,3 +70,14 @@ export function dayKey(epochMs: number): string {
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
 }
+
+/** Light English stemmer for matching meaning across word forms ("calmly" ~ "calm", "fixed" ~ "fix"). */
+export function stem(word: string): string {
+  for (const suf of ['ingly', 'edly', 'ing', 'ly', 'ed', 'es', 's']) {
+    if (word.length - suf.length >= 3 && word.endsWith(suf)) return word.slice(0, -suf.length);
+  }
+  return word;
+}
+
+/** Key words reduced to stems, for loose "did this idea come up" checks. */
+export const keyStems = (text: string): string[] => keywords(text).map(stem);

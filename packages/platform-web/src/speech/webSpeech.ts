@@ -143,8 +143,14 @@ export class WebSpeechOutput implements SpeechOutputPort {
         ?? voices.find((v) => v.localService && v.lang.startsWith('en'))
         ?? null;
       u.rate = opts.rate ?? 1;
-      u.onend = () => resolve();
-      u.onerror = (e) => (e.error === 'canceled' || e.error === 'interrupted' ? resolve() : reject(new Error(`Speech synthesis error: ${e.error}`)));
+      // Watchdog: Chrome sometimes never fires onend (long text, background tab, audio device changes). The speaker
+      // must never be left stuck in "speaking", so after the expected duration plus a margin we treat it as done.
+      const expectedMs = Math.max(2500, (text.length * 85) / Math.max(0.5, u.rate)) + 4000;
+      let settled = false;
+      const done = (fn: () => void) => { if (!settled) { settled = true; clearTimeout(timer); fn(); } };
+      const timer = setTimeout(() => done(resolve), expectedMs);
+      u.onend = () => done(resolve);
+      u.onerror = (e) => done(() => (e.error === 'canceled' || e.error === 'interrupted' ? resolve() : reject(new Error(`Speech synthesis error: ${e.error}`))));
       synth.speak(u);
     });
   }

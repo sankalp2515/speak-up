@@ -102,6 +102,8 @@ export class ConversationController {
   private prepared: readonly StoryLine[] = [];
   /** When the current replies appeared (for pace). */
   private shownAt: number | null = null;
+  /** The partner turn the visible replies answer (replies to an older question must never stay tappable). */
+  private suggestionsTurn = '';
   private fatigueDismissedAt = 0;
   private turnCounted = '';
   private initialsTimer: unknown;
@@ -339,7 +341,15 @@ export class ConversationController {
     const st = this.store.getSnapshot();
     const initials = parseInitials(st.initials);
     if (!partnerTurn.trim() && !initials.length) return;
-    this.store.set({ status: 'thinking', error: null });
+    // A different question: clear the old replies at once, so nobody taps an answer to the previous one.
+    const turnKey = normalize(partnerTurn);
+    if (turnKey !== this.suggestionsTurn) {
+      this.suggestionsTurn = turnKey;
+      this.shownAt = null;
+      this.store.set({ status: 'thinking', error: null, suggestions: [], suggestionSource: null, suggestionLatencyMs: null, alternatives: [] });
+    } else {
+      this.store.set({ status: 'thinking', error: null });
+    }
     // History = exchanges the speaker took part in: everything up to their last line. Questions they let pass (and
     // the turn being answered, sent as partnerTurn) are left out, so the model never answers an earlier question.
     const lastMe = st.history.map((t) => t.who).lastIndexOf('me');

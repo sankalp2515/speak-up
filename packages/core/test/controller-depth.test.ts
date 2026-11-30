@@ -87,6 +87,24 @@ describe('ConversationController depth', () => {
     expect(snap(t.c).history).toEqual([]);
   });
 
+  it('replies to a previous question are cleared the moment a new question arrives', async () => {
+    const t = make();
+    t.c.setPartnerTurn('Tea or coffee?');
+    await vi.waitFor(() => expect(snap(t.c).suggestions.length).toBeGreaterThan(0));
+    let release!: () => void;
+    t.inference.device = () => new Promise((res) => { release = () => res({ text: '["Cricket, yes.","Only if they win."]', source: 'device' }); });
+    t.c.setPartnerTurn('Cricket tonight?');
+    await vi.waitFor(() => expect(snap(t.c).status).toBe('thinking'));
+    expect(snap(t.c).suggestions).toEqual([]); // nothing stale to tap while the new replies are drafted
+    release();
+    await vi.waitFor(() => expect(snap(t.c).suggestions[0]?.text).toBe('Cricket, yes.'));
+    // Steering the same question keeps its replies visible while re-drafting.
+    t.inference.device = () => new Promise(() => undefined);
+    t.c.setIntent('no');
+    await vi.waitFor(() => expect(snap(t.c).status).toBe('thinking'));
+    expect(snap(t.c).suggestions.length).toBeGreaterThan(0);
+  });
+
   it('low energy caps the reply count and asks for brevity', async () => {
     const t = make();
     t.c.setBrief(true);
