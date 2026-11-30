@@ -36,6 +36,8 @@ Spare: 0 s. Rehearse to 2:45 and cut words until it fits with 15 s spare (cut th
 - If the camera can't show Wi-Fi turning off, show the Windows quick-settings panel toggling it, then the badge.
 - Use real people if possible (a friend as Priya). Sam's sample profile is fictional; say "Sam" is a composite persona in the description, not a patient.
 - Captions on. Zoom the browser to 125% so badges are readable on a phone.
+- **Wi-Fi-off shot:** Gemini Nano must already show "Gemini Nano ready" before you switch Wi-Fi off. Browser speech recognition may need the network, so **type** Priya's question in that shot (or check that the "They said" card shows "Speech recognition on this device" first).
+- **Help on Priya's phone:** web push works on Android Chrome and desktop browsers. On an iPhone it only works after adding the site to the Home Screen. Easiest: use an Android phone or a second laptop with "Alert this device" turned on, signed in as a caregiver in Sam's circle.
 
 ## 3. Numbers ledger (every number said or shown)
 
