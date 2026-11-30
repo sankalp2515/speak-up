@@ -1,3 +1,4 @@
+/* global process, console, document */
 // Renders the README images from art.html at 2x with headless Chrome (puppeteer-core).
 // Usage: node docs/assets/readme/src/render.mjs [path-to-chrome]
 import { createRequire } from 'node:module';

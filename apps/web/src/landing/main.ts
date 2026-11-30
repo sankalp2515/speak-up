@@ -1,5 +1,6 @@
 import { mountDemo } from './demo';
 import { OfflineDemoEngine } from './demoEngine';
+import { mountMotion } from './motion';
 import { mountRace } from './race';
 
 const demo = document.getElementById('demo');
@@ -27,7 +28,7 @@ const heroCta = document.querySelector('.hero .cta-row');
 const onScroll = () => nav?.toggleAttribute('data-scrolled', window.scrollY > 8);
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
-if (bar && heroCta && 'IntersectionObserver' in window) {
+if (bar && heroCta) {
   const closing = document.querySelector('.closing');
   let heroGone = false; let closingIn = false;
   const sync = () => bar.toggleAttribute('data-show', heroGone && !closingIn);
@@ -35,18 +36,4 @@ if (bar && heroCta && 'IntersectionObserver' in window) {
   if (closing) new IntersectionObserver(([e]) => { closingIn = e!.isIntersecting; sync(); }).observe(closing);
 }
 
-// Reveal once, with a small stagger between siblings.
-const items = document.querySelectorAll<HTMLElement>('.reveal, .speeds, .families__visual');
-if ('IntersectionObserver' in window) {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      const el = e.target as HTMLElement;
-      const sibs = el.parentElement ? [...el.parentElement.children].filter((c) => c.classList.contains('reveal')) : [];
-      el.style.setProperty('--d', String(Math.max(0, sibs.indexOf(el))));
-      el.classList.add('is-in');
-      io.unobserve(el);
-    }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-  items.forEach((el) => io.observe(el));
-} else items.forEach((el) => el.classList.add('is-in'));
+mountMotion();
