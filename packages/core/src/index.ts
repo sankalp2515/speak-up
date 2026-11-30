@@ -33,7 +33,7 @@ export type { PrepState, PrepDeps, AnswerFeedback, PracticeItem } from './applic
 export { StoryBank, cueFor, recalled, matchPrepared } from './application/prep/storyBank.js';
 
 export type { FatigueOptions } from './application/conversation/fatigue.js';
-export { ConversationController, HISTORY_IDLE_MS } from './application/conversation/conversationController.js';
+export { ConversationController, HISTORY_IDLE_MS, STARTUP_PROBE_MS } from './application/conversation/conversationController.js';
 export type { ConversationState, ConversationStatus, ConversationDeps } from './application/conversation/conversationController.js';
 export { runCaregiverAgent, caregiverTools, summarizeUsage, AGENT_SYSTEM } from './application/agent/caregiverAgent.js';
 export type {

@@ -94,6 +94,9 @@
           }
         ]
       }
+    ],
+    "predeploy": [
+      "npm run build"
     ]
   },
   "emulators": {

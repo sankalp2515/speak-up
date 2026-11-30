@@ -89,6 +89,15 @@ const INITIAL: ConversationState = {
   settings: { ...DEFAULT_SETTINGS }, profile: { ...EMPTY_PROFILE }, phrases: [],
 };
 
+/** How long startup waits for slow platform probes (speech mode, on-device model availability). */
+export const STARTUP_PROBE_MS = 3000;
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(fallback), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, () => { clearTimeout(t); resolve(fallback); });
+  });
+}
+
 export class ConversationController {
   readonly store = new Store<ConversationState>(INITIAL);
   private readonly pause: PauseDetector;
@@ -123,10 +132,18 @@ export class ConversationController {
 
   /** Call once at startup (no user gesture needed). */
   async init(): Promise<void> {
+    // Chrome's availability check can hang (for example while its component updater is stuck), so startup
+    // never waits on it for more than STARTUP_PROBE_MS; a late answer still updates the state when it arrives.
+    const late = this.d.inference.deviceAvailability().catch(() => 'unavailable' as const);
     const [mode, availability] = await Promise.all([
-      this.d.speechIn.mode().catch(() => 'none' as const),
-      this.d.inference.deviceAvailability().catch(() => 'unavailable' as const),
+      withTimeout(this.d.speechIn.mode().catch(() => 'none' as const), STARTUP_PROBE_MS, 'none' as const),
+      withTimeout(late, STARTUP_PROBE_MS, 'unavailable' as const),
     ]);
+    void late.then((a) => {
+      if (a === this.store.getSnapshot().deviceAvailability) return;
+      this.store.set({ deviceAvailability: a, deviceReady: this.d.inference.isWarm?.() ?? a === 'available' });
+      if (a === 'available' && this.d.inference.isWarm?.() === false) void this.warmUp();
+    });
     this.usage = await this.d.log.usage().catch(() => new Map());
     await this.refreshLearned();
     this.store.set({ speechMode: mode, deviceAvailability: availability, deviceReady: this.d.inference.isWarm?.() ?? availability === 'available' });

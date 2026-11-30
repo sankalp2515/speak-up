@@ -51,7 +51,7 @@ The night before a clinic visit or interview, Sam writes his answers at his own 
 </td>
 </tr>
 <tr>
-<td><img src="docs/assets/readme/app-talk.webp" alt="Talk screen: Priya asked How was the clinic, Not now is selected, and four replies are shown, the first marked your words"></td>
+<td><img src="docs/assets/readme/app-talk.webp" alt="Talk screen running on-device: Should we watch the cricket tonight, Not now selected, four replies drafted by Gemini Nano in 4.5 seconds"></td>
 <td><img src="docs/assets/readme/app-prepare.webp" alt="Prepare screen: Clinic appointment, the doctor's question about breathing at night, Sam's answer, and one-tap edits"></td>
 </tr>
 </table>

@@ -25,3 +25,10 @@ apps/web/shots/
 apps/web/.taste-skill/tiles/
 functions/lib/
 apps/web/public/app/mediapipe/
+
+# demo film: generated media and deps (rebuild with hack/demo-film/README.md)
+hack/demo-film/node_modules/
+hack/demo-film/out/
+hack/demo-film/public/clips/
+hack/demo-film/public/sfx/
+hack/demo-film/*.log

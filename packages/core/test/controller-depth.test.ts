@@ -1,7 +1,7 @@
 /** ConversationController: intent, partner, memory, refine, low energy, auto warm-up (docs/PRODUCT-DEPTH.md). */
 import { describe, expect, it, vi } from 'vitest';
 import {
-  ConversationController, HISTORY_IDLE_MS, HybridInferenceOrchestrator, MetricsAggregator, UtteranceLog,
+  ConversationController, HISTORY_IDLE_MS, STARTUP_PROBE_MS, HybridInferenceOrchestrator, MetricsAggregator, UtteranceLog,
   type SpeechInputPort, type SpeechOutputPort,
 } from '../src/index.js';
 import { FakeClock, FakeConfig, FakeInference, FakeMetricsRepo, FakeNetwork, FakeTelemetry, MemoryStore, SeqIds } from './fakes.js';
@@ -131,5 +131,20 @@ describe('ConversationController depth', () => {
     t.c.editDraft('');
     await t.c.refineDraft('shorter'); // empty draft: no-op
     expect(snap(t.c).refining).toBeNull();
+  });
+  it('never waits on a hanging on-device availability check at startup, and takes a late answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = make();
+      let answer!: (a: 'available') => void;
+      t.inference.deviceAvailability = () => new Promise((res) => { answer = res; });
+      const done = t.c.init();
+      await vi.advanceTimersByTimeAsync(STARTUP_PROBE_MS + 10);
+      await done;
+      expect(snap(t.c).deviceAvailability).toBe('unavailable');
+      answer('available');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(snap(t.c).deviceAvailability).toBe('available');
+    } finally { vi.useRealTimers(); }
   });
 });

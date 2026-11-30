@@ -1,0 +1,294 @@
+{
+ "lines": {
+  "p_clinic": [
+   {
+    "text": "How was the clinic?",
+    "from": 0,
+    "to": 0.91
+   }
+  ],
+  "n_open": [
+   {
+    "text": "Sam has ALS",
+    "from": 0,
+    "to": 1.19
+   },
+   {
+    "text": "He knows exactly what he wants to say.",
+    "from": 1.77,
+    "to": 3.68
+   },
+   {
+    "text": "But a five-word answer takes him thirty-four seconds.",
+    "from": 4.61,
+    "to": 7.38
+   },
+   {
+    "text": "By then,",
+    "from": 8.45,
+    "to": 9.03
+   },
+   {
+    "text": "the moment's gone.",
+    "from": 9.59,
+    "to": 10.45
+   }
+  ],
+  "n_fixed": [
+   {
+    "text": "Same question.",
+    "from": 0,
+    "to": 0.89
+   },
+   {
+    "text": "With Speak Up,",
+    "from": 1.59,
+    "to": 2.31
+   },
+   {
+    "text": "four replies,",
+    "from": 2.86,
+    "to": 3.71
+   },
+   {
+    "text": "in his own words,",
+    "from": 4.15,
+    "to": 5
+   },
+   {
+    "text": "in seconds.",
+    "from": 5.45,
+    "to": 6.15
+   }
+  ],
+  "s_tired": [
+   {
+    "text": "Not bad, honestly. Cracking.",
+    "from": 0,
+    "to": 2.04
+   }
+  ],
+  "n_title": [
+   {
+    "text": "This is Speak Up.",
+    "from": 0,
+    "to": 0.93
+   }
+  ],
+  "n_listen": [
+   {
+    "text": "It listens to the person Sam is talking with,",
+    "from": 0,
+    "to": 2.21
+   },
+   {
+    "text": "right on his laptop.",
+    "from": 2.61,
+    "to": 3.63
+   }
+  ],
+  "n_choose": [
+   {
+    "text": "Sam decides what he means.",
+    "from": 0,
+    "to": 1.4
+   },
+   {
+    "text": "Yes,",
+    "from": 1.96,
+    "to": 2.28
+   },
+   {
+    "text": "no,",
+    "from": 2.56,
+    "to": 2.92
+   },
+   {
+    "text": "not now,",
+    "from": 3.24,
+    "to": 3.81
+   },
+   {
+    "text": "a joke.",
+    "from": 4.21,
+    "to": 4.66
+   },
+   {
+    "text": "Gemini Nano only finds the words,",
+    "from": 5.41,
+    "to": 7.33
+   },
+   {
+    "text": "starting from lines he's really said.",
+    "from": 7.75,
+    "to": 9.55
+   }
+  ],
+  "n_speak": [
+   {
+    "text": "One tap,",
+    "from": 0,
+    "to": 0.53
+   },
+   {
+    "text": "and it's said.",
+    "from": 1.07,
+    "to": 1.65
+   },
+   {
+    "text": "Nothing is ever spoken without him.",
+    "from": 2.32,
+    "to": 3.97
+   }
+  ],
+  "s_notnow": [
+   {
+    "text": "Later, love. Cricket's calling.",
+    "from": 0,
+    "to": 2.13
+   }
+  ],
+  "n_prepare": [
+   {
+    "text": "For the moments that matter,",
+    "from": 0,
+    "to": 1.26
+   },
+   {
+    "text": "he prepares the night before.",
+    "from": 1.72,
+    "to": 3.17
+   },
+   {
+    "text": "The AI never writes first.",
+    "from": 3.85,
+    "to": 5.56
+   },
+   {
+    "text": "At the clinic,",
+    "from": 6.37,
+    "to": 7.01
+   },
+   {
+    "text": "his answer is already waiting.",
+    "from": 7.47,
+    "to": 8.93
+   }
+  ],
+  "n_help": [
+   {
+    "text": "And if he needs help,",
+    "from": 0,
+    "to": 1.02
+   },
+   {
+    "text": "one press reaches Priya's phone.",
+    "from": 1.48,
+    "to": 3.23
+   }
+  ],
+  "n_private": [
+   {
+    "text": "All of this runs on Sam's own laptop,",
+    "from": 0,
+    "to": 2.16
+   },
+   {
+    "text": "with Gemini Nano, through Firebase AI Logic.",
+    "from": 2.67,
+    "to": 5.69
+   },
+   {
+    "text": "Wi-Fi off?",
+    "from": 6.47,
+    "to": 7.24
+   },
+   {
+    "text": "It still works.",
+    "from": 7.9,
+    "to": 8.81
+   },
+   {
+    "text": "On an older phone, it can use Gemini in the cloud,",
+    "from": 9.61,
+    "to": 12.2
+   },
+   {
+    "text": "only if he allows it.",
+    "from": 12.65,
+    "to": 13.75
+   },
+   {
+    "text": "And what Sam says is stored nowhere.",
+    "from": 14.57,
+    "to": 16.55
+   }
+  ],
+  "n_proof": [
+   {
+    "text": "Thirty-four seconds",
+    "from": 0,
+    "to": 1.15
+   },
+   {
+    "text": "becomes three.",
+    "from": 1.59,
+    "to": 2.35
+   },
+   {
+    "text": "Free for the person who can't speak,",
+    "from": 3.09,
+    "to": 4.84
+   },
+   {
+    "text": "on a laptop the family already owns.",
+    "from": 5.13,
+    "to": 7.45
+   }
+  ],
+  "p_tea": [
+   {
+    "text": "Do you want tea or coffee?",
+    "from": 0,
+    "to": 1.27
+   }
+  ],
+  "s_black": [
+   {
+    "text": "Black, please. Always.",
+    "from": 0,
+    "to": 1.73
+   }
+  ],
+  "n_close": [
+   {
+    "text": "Sam is back in the conversation.",
+    "from": 0,
+    "to": 1.6
+   },
+   {
+    "text": "In his own words.",
+    "from": 2.57,
+    "to": 3.55
+   }
+  ]
+ },
+ "durations": {
+  "p_clinic": 1.114558,
+  "n_open": 10.774059,
+  "n_fixed": 6.501587,
+  "s_tired": 2.043356,
+  "n_title": 1.300317,
+  "n_listen": 4.040272,
+  "n_choose": 9.938141,
+  "n_speak": 4.272472,
+  "s_notnow": 2.461315,
+  "n_prepare": 9.241542,
+  "n_help": 3.575873,
+  "n_private": 16.904127,
+  "n_proof": 7.755465,
+  "p_tea": 1.532517,
+  "s_black": 2.043356,
+  "n_close": 3.854512
+ }
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "p_clinic",
+    "who": "priya",
+    "file": "vo/p_clinic.mp3",
+    "seconds": 1.114558
+  },
+  {
+    "id": "n_open",
+    "who": "narrator",
+    "file": "vo/n_open.mp3",
+    "seconds": 10.774059
+  },
+  {
+    "id": "n_fixed",
+    "who": "narrator",
+    "file": "vo/n_fixed.mp3",
+    "seconds": 6.501587
+  },
+  {
+    "id": "s_tired",
+    "who": "sam",
+    "file": "vo/s_tired.mp3",
+    "seconds": 2.043356
+  },
+  {
+    "id": "n_title",
+    "who": "narrator",
+    "file": "vo/n_title.mp3",
+    "seconds": 1.300317
+  },
+  {
+    "id": "n_listen",
+    "who": "narrator",
+    "file": "vo/n_listen.mp3",
+    "seconds": 4.040272
+  },
+  {
+    "id": "n_choose",
+    "who": "narrator",
+    "file": "vo/n_choose.mp3",
+    "seconds": 9.938141
+  },
+  {
+    "id": "n_speak",
+    "who": "narrator",
+    "file": "vo/n_speak.mp3",
+    "seconds": 4.272472
+  },
+  {
+    "id": "s_notnow",
+    "who": "sam",
+    "file": "vo/s_notnow.mp3",
+    "seconds": 2.461315
+  },
+  {
+    "id": "n_prepare",
+    "who": "narrator",
+    "file": "vo/n_prepare.mp3",
+    "seconds": 9.241542
+  },
+  {
+    "id": "n_help",
+    "who": "narrator",
+    "file": "vo/n_help.mp3",
+    "seconds": 3.575873
+  },
+  {
+    "id": "n_private",
+    "who": "narrator",
+    "file": "vo/n_private.mp3",
+    "seconds": 16.904127
+  },
+  {
+    "id": "n_proof",
+    "who": "narrator",
+    "file": "vo/n_proof.mp3",
+    "seconds": 7.755465
+  },
+  {
+    "id": "p_tea",
+    "who": "priya",
+    "file": "vo/p_tea.mp3",
+    "seconds": 1.532517
+  },
+  {
+    "id": "s_black",
+    "who": "sam",
+    "file": "vo/s_black.mp3",
+    "seconds": 2.043356
+  },
+  {
+    "id": "n_close",
+    "who": "narrator",
+    "file": "vo/n_close.mp3",
+    "seconds": 3.854512
+  }
+]

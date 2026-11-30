@@ -1,0 +1,21 @@
+{
+  "name": "speakup-demo-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts SpeakUpFilm out/speak-up-demo.mp4 --codec h264 --crf 16"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.370",
+    "@remotion/google-fonts": "4.0.370",
+    "@remotion/transitions": "4.0.370",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "remotion": "4.0.370"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.12",
+    "typescript": "5.9.2"
+  }
+}
