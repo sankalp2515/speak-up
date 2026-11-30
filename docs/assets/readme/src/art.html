@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Source for the README images. Render: node docs/assets/readme/src/render.mjs (headless Chrome, 2x PNG). -->
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Onest:wght@400..650&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F0EA;--paper2:#EAE6DE;--card:#FCFBF8;--line:#DDD7CC;--line2:#CFC8BB;--ink:#151412;--ink2:#4A453F;--ink3:#625B52;--voice:#FF5B2E;--vtext:#C2410C;--night:#121110;--night2:#1C1A18;--nline:#2E2B27;--nink:#EFEBE4;--nink2:#B5AFA6;--dev:#1E7A4C;--devbg:#DDF0E5;--cloud:#2F5BD3;--cloudbg:#E2E9FB}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:transparent;font-family:Onest,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.art{position:relative;width:1600px;overflow:hidden;border-radius:28px;margin:40px}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.02em}
+.mono{font-family:"JetBrains Mono",monospace}
+.label{font-family:"JetBrains Mono",monospace;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.abs{position:absolute}
+.box{position:absolute;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px}
+.box h4{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.box p{font-size:13.5px;color:var(--ink2);line-height:1.45;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line2);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink2);white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.d-dev{background:#2FA36B}.d-cloud{background:#4C78F0}.d-voice{background:var(--voice)}
+svg.wires{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;font-family:"JetBrains Mono",monospace;font-size:12.5px;padding:5px 10px;border-radius:8px;white-space:nowrap}
+.t-dev{background:var(--devbg);color:var(--dev)}.t-cloud{background:var(--cloudbg);color:var(--cloud)}.t-ink{background:var(--paper2);color:var(--ink2)}
+
+/* ---------- banner ---------- */
+#banner{height:600px;background:var(--paper)}
+#banner .logo{position:absolute;left:80px;top:72px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:600;letter-spacing:-.01em}
+.mark{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:56px;height:56px;border-radius:16px;background:var(--voice)}
+.mark i{display:block;width:5px;border-radius:3px;background:var(--ink)}
+.mark i:nth-child(1){height:15px}.mark i:nth-child(2){height:27px}.mark i:nth-child(3){height:19px}
+#banner h1{position:absolute;left:80px;top:168px;width:640px;font-size:112px;line-height:.92}
+#banner h1 em{color:var(--vtext)}
+#banner .sub{position:absolute;left:80px;top:390px;width:640px;font-size:22px;line-height:1.5;color:var(--ink2)}
+#banner .stack{position:absolute;left:80px;top:500px;display:flex;gap:10px}
+.phone-card{position:absolute;right:80px;top:64px;width:600px;background:var(--card);border-radius:26px;box-shadow:0 2px 4px rgb(21 20 18/.06),0 40px 80px -30px rgb(21 20 18/.35);padding:30px}
+.pc-head{display:flex;justify-content:space-between;align-items:center}
+.pc-q{font-family:"Instrument Serif",serif;font-size:38px;line-height:1.1;margin:18px 0 22px}
+.pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pc-grid span{border:1.5px solid var(--line);border-radius:14px;padding:16px;font-size:18px;line-height:1.3;min-height:78px}
+.pc-grid span.sel{background:var(--voice);border-color:var(--voice);font-weight:600}
+.pc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.speak{background:var(--ink);color:var(--paper);border-radius:999px;padding:14px 22px;font-weight:600;font-size:16px}
+.own{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:rgb(21 20 18/.12);border-radius:6px;padding:3px 7px;display:inline-block;margin-top:8px;font-weight:500}
+
+/* ---------- story ---------- */
+#story{height:640px;background:var(--paper)}
+.head{position:absolute;left:64px;top:52px}
+.head h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:52px;letter-spacing:-.02em;margin-top:10px}
+.head h2 em{color:var(--vtext)}
+.scene{position:absolute;top:190px;width:340px;height:400px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.scene.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.scene .when{font-family:"JetBrains Mono",monospace;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.scene.dark .when{color:#A8A196}
+.scene h3{font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.scene p{font-size:14.5px;color:var(--ink2);line-height:1.45}
+.scene.dark p{color:#C9C2B7}
+.ui{margin-top:auto;background:var(--paper);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.scene.dark .ui{background:#24221F}
+.ui .q{font-family:"Instrument Serif",serif;font-size:20px;line-height:1.15}
+.ui .r{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;font-size:14px}
+.ui .r.sel{background:var(--voice);border-color:var(--voice);font-weight:600;color:var(--ink)}
+.arrow{position:absolute;top:372px;width:44px;height:24px;color:var(--ink3)}
+
+/* ---------- architecture ---------- */
+#arch{height:1070px;background:var(--paper)}
+.zone{position:absolute;border:2px dashed var(--line2);border-radius:26px}
+.zone .zl{position:absolute;top:-14px;left:24px;background:var(--paper);padding:0 10px;font-family:"JetBrains Mono",monospace;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.band{position:absolute;border-radius:20px;padding:16px 20px}
+.band .bt{font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.band .bt span{font-family:"JetBrains Mono",monospace;font-weight:400;font-size:12.5px;color:var(--ink3)}
+.b-app{background:var(--card);border:1.5px solid var(--line)}
+.b-core{background:var(--ink);color:var(--nink)}
+.b-core .bt span{color:var(--nink2)}
+.b-adp{background:var(--card);border:1.5px solid var(--line)}
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.mod{background:var(--night2);border:1px solid var(--nline);border-radius:14px;padding:14px 16px}
+.mod h5{font-size:15.5px;font-weight:600;color:var(--nink)}
+.mod p{font-size:12.8px;color:var(--nink2);line-height:1.45;margin-top:5px}
+.mod.hot{border-color:rgb(255 91 46/.6)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rt{position:absolute;border-radius:18px;padding:16px 18px;border:1.5px solid}
+.rt h4{font-size:16.5px;font-weight:600}
+.rt p{font-size:13px;line-height:1.45;margin-top:4px}
+.rt.dev{background:var(--devbg);border-color:#A9D8BE;color:#14532F}
+.rt.dev p{color:#245C3D}
+.svc{position:absolute;left:0;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.svc img{width:26px;height:26px}
+.svc h4{font-size:15.5px;font-weight:600}
+.svc p{font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.35}
+.svc.ai{background:var(--cloudbg);border-color:#B6C7F4}
+.legend{position:absolute;display:flex;gap:22px;font-size:14px;color:var(--ink2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.ln{width:28px;height:0;border-top:2.5px solid}
+
+/* ---------- routing ---------- */
+#route{height:700px;background:var(--night);color:var(--nink)}
+#route .head h2{color:var(--nink)}
+#route .label{color:var(--nink2)}
+.node{position:absolute;background:var(--night2);border:1.5px solid var(--nline);border-radius:18px;padding:16px 18px}
+.node h4{font-size:17px;font-weight:600}
+.node p{font-size:13.5px;color:var(--nink2);line-height:1.45;margin-top:5px}
+.lane{position:absolute;left:720px;width:560px;height:96px;border-radius:18px;padding:16px 20px;display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:6px 14px;background:var(--night2);border:1.5px solid var(--nline)}
+.lane .n{font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--voice);grid-row:span 2}
+.lane h4{font-size:17.5px;font-weight:600}
+.lane p{font-size:13.5px;color:var(--nink2);grid-column:2}
+.lane .ms{font-family:"JetBrains Mono",monospace;font-size:22px;grid-row:span 2;grid-column:3;grid-row-start:1}
+.lane.l1{border-color:#2FA36B}.lane.l1 .ms{color:#4CC98A}
+.lane.l2{border-color:#4C78F0}.lane.l2 .ms{color:#86A4FF}
+.out{position:absolute;right:56px;top:300px;width:220px;background:var(--voice);color:var(--ink);border-radius:20px;padding:20px}
+.out h4{font-size:19px;font-weight:600}
+.out p{font-size:14px;margin-top:6px;line-height:1.45}
+.guards{position:absolute;left:64px;top:600px;display:flex;flex-wrap:wrap;gap:10px;width:1480px}
+.guards span{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--nink2);border:1px solid var(--nline);border-radius:999px;padding:7px 13px}
+
+/* ---------- privacy ---------- */
+#privacy{height:560px;background:var(--paper)}
+.col{position:absolute;top:190px;width:470px;height:320px;border-radius:24px;padding:26px}
+.col h3{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px}
+.col ul{list-style:none;margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.col li{font-size:15.5px;line-height:1.35;display:flex;gap:10px}
+.col li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;margin-top:8px;background:currentColor;opacity:.5}
+.col .foot{position:absolute;left:26px;right:26px;bottom:22px;font-family:"JetBrains Mono",monospace;font-size:12.5px;padding-top:14px;border-top:1px solid}
+.c1{left:64px;background:var(--devbg);color:#14532F}.c1 .foot{border-color:#A9D8BE}
+.c2{left:565px;background:var(--cloudbg);color:#1C3A8F}.c2 .foot{border-color:#B6C7F4}
+.c3{left:1066px;background:var(--ink);color:var(--nink)}.c3 .foot{border-color:var(--nline);color:var(--nink2)}
+</style>
+</head>
+<body>
+
+<!-- ===================== BANNER ===================== -->
+<div class="art" id="banner">
+  <div class="logo"><span class="mark"><i></i><i></i><i></i></span>Speak Up</div>
+  <h1 class="serif">Two seconds <em>to answer.</em></h1>
+  <p class="sub">Replies at conversation speed for people with ALS, drafted in their own words by Gemini Nano, on their own laptop.</p>
+  <div class="stack">
+    <span class="chip"><span class="dot d-dev"></span>Gemini Nano on-device</span>
+    <span class="chip"><span class="dot d-cloud"></span>Gemini cloud fallback</span>
+    <span class="chip">Firebase AI Logic</span>
+  </div>
+  <div class="phone-card">
+    <div class="pc-head"><span class="label">Priya said</span><span class="tag t-dev" style="position:static">● On-device · 2.4 s</span></div>
+    <p class="pc-q">“How was the clinic?”</p>
+    <div class="pc-grid">
+      <span class="sel">Tired, but the doctor was pleased.<br><i class="own">your words</i></span>
+      <span>Long, but fine. Tell you over tea.</span>
+      <span>Better than last time.</span>
+      <span>Ask me after a nap, love.</span>
+    </div>
+    <div class="pc-foot"><div class="chips" style="margin:0"><span class="chip">Yes</span><span class="chip">No</span><span class="chip on">Feeling</span></div><span class="speak">Speak ▸</span></div>
+  </div>
+</div>
+
+<!-- ===================== STORY ===================== -->
+<div class="art" id="story">
+  <div class="head"><p class="label">The product in one day</p><h2>One loop, from the night before <em>to the moment it matters.</em></h2></div>
+  <div class="scene" style="left:64px">
+    <p class="when">Wed 9 pm · Prepare</p>
+    <h3>Sam writes his answers at his own pace</h3>
+    <p>The doctor’s likely questions, one at a time. The AI never writes first; one tap makes his answer clearer and keeps his words.</p>
+    <div class="ui"><span class="q">How is your breathing at night?</span><span class="r">Worse lying flat. Up two or three times.</span><div class="chips" style="margin:0"><span class="chip on">Clearer</span><span class="chip">Shorter</span></div></div>
+  </div>
+  <svg class="arrow" style="left:414px" viewBox="0 0 44 24"><path d="M2 12h38M32 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="scene dark" style="left:468px">
+    <p class="when">Thu 10 am · Talk at the clinic</p>
+    <h3>His prepared answer comes up first</h3>
+    <p>The doctor asks; Talk recognises the question and offers his own answer instantly, marked prepared.</p>
+    <div class="ui"><span class="q" style="color:var(--nink)">“How’s the breathing?”</span><span class="r sel">Worse lying flat. Up two or three times. · prepared · 0 s</span></div>
+  </div>
+  <svg class="arrow" style="left:818px" viewBox="0 0 44 24"><path d="M2 12h38M32 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="scene" style="left:872px">
+    <p class="when">Thu 6 pm · Talk at home</p>
+    <h3>Four replies in two seconds, on the laptop</h3>
+    <p>Sam taps the meaning; Gemini Nano drafts in his voice from lines he has said. Nothing is spoken until he taps.</p>
+    <div class="ui"><span class="q">“Cricket tonight?”</span><span class="r sel">Only if they win, love.</span><span class="r">Put the kettle on first.</span></div>
+  </div>
+  <svg class="arrow" style="left:1222px" viewBox="0 0 44 24"><path d="M2 12h38M32 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="scene" style="left:1276px;width:260px">
+    <p class="when">Any time · Help</p>
+    <h3>One press reaches Priya’s phone</h3>
+    <p>Spoken aloud, and pushed to every caregiver, even with the app closed.</p>
+    <div class="ui"><span style="font-weight:600;font-size:15px">Sam asked for help</span><span style="font-size:13px;color:var(--ink2)">Help was pressed just now.</span></div>
+  </div>
+</div>
+
+<!-- ===================== ARCHITECTURE ===================== -->
+<div class="art" id="arch">
+  <div class="head"><p class="label">System design</p><h2>The model runs where the conversation is. <em>The cloud does the rare, long jobs.</em></h2></div>
+
+  <div class="zone" style="left:56px;top:200px;width:1000px;height:830px"><span class="zl"><span class="dot d-dev"></span>Sam’s laptop · Chrome · what is said never leaves this box</span></div>
+
+  <div class="band b-app" style="left:88px;top:232px;width:936px;height:104px">
+    <div class="bt">apps/web · React 19 PWA <span>speaker app · partner screen · landing demo</span></div>
+    <div class="chips"><span class="chip on">Talk</span><span class="chip">Prepare</span><span class="chip">Phrases</span><span class="chip">Help</span><span class="chip">Partner screen</span><span class="chip">Switch scanning</span><span class="chip">Dwell</span><span class="chip">Head pointer (MediaPipe)</span></div>
+  </div>
+
+  <div class="band b-core" style="left:88px;top:360px;width:936px;height:342px">
+    <div class="bt">@speakup/core <span>zero dependencies · clean architecture · 119 unit tests</span></div>
+    <div class="mods">
+      <div class="mod hot"><h5>HybridInferenceOrchestrator</h5><p>Policy ladder device → cloud → phrase bank. Latest-wins scheduler, single-flight, LRU+TTL cache, circuit breakers, cloud budget, output validation.</p></div>
+      <div class="mod"><h5>ConversationController</h5><p>Partner turn, intent, who’s here, memory to the last line he said, refine, low energy, speak watchdog.</p></div>
+      <div class="mod"><h5>Prompt library</h5><p>Versioned prompts (Remote Config): register, history, own lines, intent rule, JSON schema output.</p></div>
+      <div class="mod"><h5>Own-words memory</h5><p>Retrieves lines he has said; marks reuse “your words”; rejects rewrites that lose his voice.</p></div>
+      <div class="mod"><h5>Prepare + StoryBank</h5><p>Scenario questions, cue ladder 3 → 0 with spaced reviews, matches a prepared answer in Talk.</p></div>
+      <div class="mod"><h5>Caregiver agent</h5><p>Gemini function calling over 4 tools: usage, style, phrases, propose a phrase pack.</p></div>
+    </div>
+  </div>
+
+  <div class="band b-adp" style="left:88px;top:726px;width:936px;height:104px">
+    <div class="bt">@speakup/platform-web <span>adapters behind ports · composition root</span></div>
+    <div class="chips"><span class="chip"><span class="dot d-cloud"></span>AiLogicInference</span><span class="chip">AgentModel</span><span class="chip">Web Speech + watchdog</span><span class="chip">Firestore repos</span><span class="chip">PushRegistration</span><span class="chip">IndexedDB store</span></div>
+  </div>
+
+  <div class="rt dev" style="left:88px;top:870px;width:296px;height:132px"><h4>Gemini Nano</h4><p>Chrome Prompt API via Firebase AI Logic <span class="mono">ONLY_ON_DEVICE</span>. Drafts, rewrites, Prepare. ~2.4 s, $0.</p></div>
+  <div class="rt dev" style="left:408px;top:870px;width:296px;height:132px"><h4>Web Speech</h4><p>Partner speech to text on the device; text to speech for Sam’s line.</p></div>
+  <div class="rt dev" style="left:728px;top:870px;width:296px;height:132px"><h4>IndexedDB</h4><p>Authorship log, story bank, reply cache, conversation memory. Erasable in one tap.</p></div>
+
+  <div class="zone" style="left:1112px;top:200px;width:432px;height:672px"><span class="zl"><span class="dot d-cloud"></span>Firebase · Google Cloud</span></div>
+  <div class="abs" style="left:1136px;top:232px;width:384px;height:620px">
+    <div class="svc ai" style="top:0"><img src="../../../../apps/web/public/assets/icons/firebase.svg" alt=""><div><h4>Firebase AI Logic → Gemini</h4><p>Vertex AI · <span class="mono">ONLY_IN_CLOUD</span> · only if Sam allows, always badged</p></div></div>
+    <div class="svc" style="top:86px"><div><h4>App Check</h4><p>reCAPTCHA Enterprise · limited-use tokens on AI calls</p></div></div>
+    <div class="svc" style="top:164px"><div><h4>Auth</h4><p>Anonymous speaker · Google sign-in for caregivers</p></div></div>
+    <div class="svc" style="top:242px"><div><h4>Firestore</h4><p>Profile, phrases, counts, alerts. Never words.</p></div></div>
+    <div class="svc" style="top:320px"><div><h4>Remote Config</h4><p>Kill switches, prompt versions, timeouts, budgets</p></div></div>
+    <div class="svc" style="top:398px"><div><h4>Hosting</h4><p>CDN, CSP, Permissions-Policy</p></div></div>
+    <div class="svc" style="top:476px"><div><h4>Cloud Functions</h4><p><span class="mono">onHelpAlert</span>: 30 s cooldown, dead-token prune</p></div></div>
+    <div class="svc" style="top:554px"><div><h4>Cloud Messaging</h4><p>Web push to every caregiver device</p></div></div>
+  </div>
+
+  <div class="zone" style="left:1112px;top:900px;width:432px;height:130px"><span class="zl">Priya’s phone or laptop</span></div>
+  <div class="box" style="left:1136px;top:926px;width:384px;height:82px"><h4>Caregiver console</h4><p>Style profile, phrase packs, care assistant, Help push.</p></div>
+
+  <svg class="wires" viewBox="0 0 1600 1070">
+    <defs>
+      <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4C78F0"/></marker>
+      <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2FA36B"/></marker>
+      <marker id="ak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#625B52"/></marker>
+    </defs>
+    <path d="M236 830 V864" stroke="#2FA36B" stroke-width="2.5" fill="none" marker-end="url(#ag)"/>
+    <path d="M556 830 V864" stroke="#2FA36B" stroke-width="2.5" fill="none" marker-end="url(#ag)"/>
+    <path d="M876 830 V864" stroke="#2FA36B" stroke-width="2.5" fill="none" marker-end="url(#ag)"/>
+    <path d="M1024 760 C1080 760 1076 268 1130 268" stroke="#4C78F0" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#ab)"/>
+    <path d="M1024 796 C1092 796 1088 506 1130 506" stroke="#625B52" stroke-width="2.5" fill="none" marker-end="url(#ak)"/>
+    <path d="M1520 742 C1562 742 1562 820 1524 820" stroke="#625B52" stroke-width="2.5" fill="none" marker-end="url(#ak)"/>
+    <path d="M1480 856 V920" stroke="#625B52" stroke-width="2.5" fill="none" marker-end="url(#ak)"/>
+  </svg>
+</div>
+
+<!-- ===================== ROUTING ===================== -->
+<div class="art" id="route">
+  <div class="head"><p class="label">Hybrid inference</p><h2>Every reply takes the most private path <em>that can answer in time.</em></h2></div>
+
+  <div class="node" style="left:64px;top:300px;width:220px"><h4>Partner’s turn</h4><p>Speech on the device, or typed. Drafting starts on the speech pause.</p></div>
+  <div class="node" style="left:330px;top:300px;width:330px"><h4>Orchestrator</h4><p>Cache hit returns in &lt;1 ms. Otherwise the policy picks the first lane that is allowed, ready and not tripped.</p></div>
+
+  <div class="lane l1" style="top:180px"><span class="n">01</span><h4>On the laptop · Gemini Nano</h4><span class="ms">2.4 s</span><p>Default · ONLY_ON_DEVICE · free · private</p></div>
+  <div class="lane l2" style="top:292px"><span class="n">02</span><h4>Cloud · Gemini via Firebase AI Logic</h4><span class="ms">1.6 s</span><p>Only if Sam allows · budgeted · badged “Cloud”</p></div>
+  <div class="lane" style="top:404px"><span class="n">03</span><h4>His phrase bank</h4><span class="ms" style="color:var(--nink2)">0.3 ms</span><p>Deterministic ranker · always answers</p></div>
+  <div class="lane" style="top:516px;height:64px;grid-template-columns:40px 1fr"><span class="n" style="grid-row:auto">04</span><h4>The keyboard <span style="font-weight:400;color:var(--nink2);font-size:14px">· always there</span></h4></div>
+
+  <div class="out"><h4>4 replies</h4><p>Each tagged with its source: on-device, cloud or phrase bank. Sam taps one; only then is it spoken.</p></div>
+
+  <svg class="wires" viewBox="0 0 1600 700">
+    <defs><marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B5AFA6"/></marker></defs>
+    <path d="M284 350 H326" stroke="#B5AFA6" stroke-width="2.5" fill="none" marker-end="url(#aw)"/>
+    <path d="M660 350 C690 350 690 228 716 228" stroke="#2FA36B" stroke-width="2.5" fill="none" marker-end="url(#aw)"/>
+    <path d="M660 350 H716" stroke="#4C78F0" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#aw)"/>
+    <path d="M660 350 C690 350 690 452 716 452" stroke="#B5AFA6" stroke-width="2" fill="none" marker-end="url(#aw)"/>
+    <path d="M1280 228 C1300 228 1300 360 1318 360" stroke="#2FA36B" stroke-width="2.5" fill="none" marker-end="url(#aw)"/>
+    <path d="M1280 340 H1318" stroke="#4C78F0" stroke-width="2.5" fill="none" marker-end="url(#aw)"/>
+    <path d="M1280 452 C1300 452 1300 380 1318 380" stroke="#B5AFA6" stroke-width="2" fill="none" marker-end="url(#aw)"/>
+  </svg>
+
+  <div class="guards">
+    <span>timeouts keep streamed partials</span><span>circuit breaker per lane</span><span>DEVICE_WARMING skip</span><span>auto warm-up</span><span>single-flight</span><span>latest-wins</span><span>JSON-schema output</span><span>keepsVoice filter</span><span>strict-local mode: never cloud</span>
+  </div>
+</div>
+
+<!-- ===================== PRIVACY ===================== -->
+<div class="art" id="privacy">
+  <div class="head"><p class="label">Privacy model</p><h2>What lives where, <em>enforced in code, rules and tests.</em></h2></div>
+  <div class="col c1">
+    <h3><span class="dot d-dev"></span>Stays on the laptop</h3>
+    <ul><li>What the partner said (speech recognition)</li><li>Every draft, and the line Sam spoke</li><li>Authorship log: chosen, edited or typed</li><li>Prepared answers and practice history</li><li>Conversation memory (forgotten after silence)</li></ul>
+    <p class="foot">Architecture test: no remote port for utterances</p>
+  </div>
+  <div class="col c2">
+    <h3><span class="dot d-cloud"></span>Synced through Firebase</h3>
+    <ul><li>Style profile and phrases (written by family)</li><li>Settings, and counts only (replies used this week)</li><li>Help alert: a kind and a time, deleted after 30 days</li><li>Presence: “composing”, nothing more</li><li>Cloud drafts only if Sam turns cloud help on</li></ul>
+    <p class="foot">Firestore rules: schema, roles, increment-only · 22 tests</p>
+  </div>
+  <div class="col c3">
+    <h3><span class="dot d-voice"></span>Stored nowhere</h3>
+    <ul><li>What Sam said</li><li>What was said to him</li><li>Any document field the rules don’t know</li></ul>
+    <p class="foot">Rules reject unknown collections and fields · telemetry is content-free</p>
+  </div>
+</div>
+
+</body>
+</html>
